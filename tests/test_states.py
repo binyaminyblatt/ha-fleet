@@ -5,8 +5,8 @@ import pytest
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.remote_homeassistant import DATA_CUSTOMIZE
-from custom_components.remote_homeassistant.const import DOMAIN
+from custom_components.ha_fleet import DATA_CUSTOMIZE
+from custom_components.ha_fleet.const import DOMAIN
 
 from .conftest import REMOTE_UUID, setup_entry, state_of, wait_for
 
@@ -161,7 +161,7 @@ async def test_include_and_exclude(hass, remote, config_entry):
     await wait_for(lambda: hass.states.get("sensor.garage_temp") is not None)
 
     relayed = {s.entity_id for s in hass.states.async_all() if s.entity_id.split(".")[1].startswith("garage_")}
-    relayed -= {"sensor.garage_connection", "sensor.garage_data_received"}  # the link's own sensors, named after the remote
+    relayed -= {"sensor.garage_connection", "sensor.garage_data_received", "sensor.garage_last_sync"}  # the link's own sensors, named after the remote
     assert relayed == {"light.garage_desk", "switch.garage_pump", "sensor.garage_temp"}
 
 

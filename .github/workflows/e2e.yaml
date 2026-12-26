@@ -56,7 +56,7 @@ jobs:
             git fetch --depth 1 origin "refs/tags/$REMOTE_INTEGRATION:refs/tags/$REMOTE_INTEGRATION"
             rm -rf "$RUNNER_TEMP/remote/custom_components"
             git archive "$REMOTE_INTEGRATION" custom_components | tar -x -C "$RUNNER_TEMP/remote"
-            grep '"version"' "$RUNNER_TEMP/remote/custom_components/remote_homeassistant/manifest.json"
+            grep '"version"' "$RUNNER_TEMP/remote/custom_components/ha_fleet/manifest.json"
           fi
           docker network create e2e
           docker run -d --name remote --network e2e -p 28123:8123 -v "$RUNNER_TEMP/remote:/config" \

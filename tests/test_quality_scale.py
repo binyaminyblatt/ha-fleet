@@ -12,7 +12,7 @@ TIERS = {
 
 
 def test_rules_of_the_tier_reached_are_met():
-    path = Path(__file__).parents[1] / "custom_components" / "remote_homeassistant" / "quality_scale.yaml"
+    path = Path(__file__).parents[1] / "custom_components" / "ha_fleet" / "quality_scale.yaml"
     scale = yaml.safe_load(path.read_text())
     rules = list(scale["rules"].items())
     assert len(rules) == TIERS["platinum"]

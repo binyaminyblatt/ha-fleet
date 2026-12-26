@@ -136,7 +136,7 @@ async def main(main_url: str, remote_url: str, remote_host: str) -> None:
         await remote.post("/api/services/input_boolean/turn_on", {"entity_id": "input_boolean.pump"})
 
         # 1. Set up the link from the UI's flow.
-        flow = await main.post("/api/config/config_entries/flow", {"handler": "remote_homeassistant"})
+        flow = await main.post("/api/config/config_entries/flow", {"handler": "ha_fleet"})
         flow = await main.post(f"/api/config/config_entries/flow/{flow['flow_id']}", {"type": "main"})
         result = await main.post(f"/api/config/config_entries/flow/{flow['flow_id']}", {
             "host": remote_host, "port": 8123, "access_token": remote.token, "max_message_size": 16777216,
@@ -168,7 +168,7 @@ async def main(main_url: str, remote_url: str, remote_host: str) -> None:
 
         # 5. A token of a non-admin user, entered with Reconfigure: states and actions still work.
         token = await remote.non_admin_token()
-        flow = await main.post("/api/config/config_entries/flow", {"handler": "remote_homeassistant", "entry_id": entry_id})
+        flow = await main.post("/api/config/config_entries/flow", {"handler": "ha_fleet", "entry_id": entry_id})
         result = await main.post(f"/api/config/config_entries/flow/{flow['flow_id']}", {
             "host": remote_host, "port": 8123, "access_token": token, "max_message_size": 16777216,
             "secure": False, "verify_ssl": False,

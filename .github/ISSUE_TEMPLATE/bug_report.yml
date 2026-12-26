@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Most problems are already solved in the [troubleshooting guide](https://github.com/custom-components/remote_homeassistant/blob/master/docs/troubleshooting.md).
+        Most problems are already solved in the [troubleshooting guide](https://github.com/binyaminyblatt/ha-fleet/blob/master/docs/troubleshooting.md).
         Never paste access tokens, IP addresses or host names: the diagnostics file hides them for you.
   - type: dropdown
     id: area
@@ -66,5 +66,5 @@ body:
     attributes:
       label: Log lines
       description: |
-        Settings → System → Logs, search for remote_homeassistant, copy the lines. Warnings and errors are enough: turn on debug logging only if a maintainer asks for it.
+        Settings → System → Logs, search for ha_fleet, copy the lines. Warnings and errors are enough: turn on debug logging only if a maintainer asks for it.
       render: text

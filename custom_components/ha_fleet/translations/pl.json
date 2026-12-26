@@ -1,0 +1,259 @@
+{
+  "config": {
+    "flow_title": "Zdalna: {name}",
+    "step": {
+      "user": {
+        "title": "Wybierz typ instalacji",
+        "description": "Węzeł zdalny to instancja, z której pobierane są stany"
+      },
+      "connection_details": {
+        "title": "Szczegóły połączenia",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Bezpieczne",
+          "verify_ssl": "Weryfikuj SSL",
+          "access_token": "Token dostępu",
+          "max_message_size": "Maksymalny rozmiar wiadomości"
+        },
+        "data_description": {
+          "host": "Nazwa hosta lub adres IP instancji zdalnej, bez http:// i bez ścieżki.",
+          "port": "Port instancji zdalnej: domyślnie 8123, 443 za reverse proxy lub tunelem.",
+          "secure": "Używa https i wss. Włącz, gdy instancja zdalna jest dostępna przez reverse proxy lub tunel.",
+          "verify_ssl": "Sprawdza certyfikat instancji zdalnej. Wyłącz tylko dla certyfikatu z podpisem własnym.",
+          "access_token": "Długoterminowy token dostępu utworzony na instancji zdalnej (profil użytkownika → Bezpieczeństwo).",
+          "max_message_size": "Największa wiadomość akceptowana od instancji zdalnej, w bajtach. Zwiększ, jeśli duża instancja zdalna rozłącza się zaraz po połączeniu."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nowy token dostępu dla {name}",
+        "description": "{name} odrzuca token dostępu tego połączenia. Utwórz na tej instancji długoterminowy token dostępu (profil użytkownika → Bezpieczeństwo) i wklej go tutaj. Nic więcej się nie zmienia: encje i opcje zostają zachowane.",
+        "data": {
+          "access_token": "Token dostępu"
+        },
+        "data_description": {
+          "access_token": "Długoterminowy token dostępu utworzony na instancji zdalnej (profil użytkownika → Bezpieczeństwo)."
+        }
+      },
+      "reconfigure": {
+        "title": "Połączenie z {name}",
+        "description": "Zmień sposób, w jaki ta instancja łączy się z {name}. Musi to być ten sam Home Assistant: encje i opcje zostają zachowane.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Bezpieczne",
+          "verify_ssl": "Weryfikuj SSL",
+          "access_token": "Token dostępu",
+          "max_message_size": "Maksymalny rozmiar wiadomości"
+        },
+        "data_description": {
+          "host": "Nazwa hosta lub adres IP instancji zdalnej, bez http:// i bez ścieżki.",
+          "port": "Port instancji zdalnej: domyślnie 8123, 443 za reverse proxy lub tunelem.",
+          "secure": "Używa https i wss. Włącz, gdy instancja zdalna jest dostępna przez reverse proxy lub tunel.",
+          "verify_ssl": "Sprawdza certyfikat instancji zdalnej. Wyłącz tylko dla certyfikatu z podpisem własnym.",
+          "access_token": "Długoterminowy token dostępu utworzony na instancji zdalnej (profil użytkownika → Bezpieczeństwo). Pozostaw puste, aby zachować obecny.",
+          "max_message_size": "Największa wiadomość akceptowana od instancji zdalnej, w bajtach. Zwiększ, jeśli duża instancja zdalna rozłącza się zaraz po połączeniu."
+        }
+      }
+    },
+    "error": {
+      "api_problem": "Nieprawidłowa odpowiedź serwera",
+      "cannot_connect": "Nie udało się połączyć z serwerem",
+      "invalid_auth": "Nieprawidłowe dane uwierzytelniające",
+      "unsupported_version": "Nieobsługiwana wersja. Wymagana jest co najmniej wersja 0.111.",
+      "unknown": "Wystąpił nieznany błąd",
+      "missing_endpoint": "Home Assistant Fleet nie jest załadowany na tym hoście: zainstaluj go tam, a następnie dodaj jako węzeł zdalny (Dodaj integrację → Home Assistant Fleet → Skonfiguruj jako węzeł zdalny).",
+      "wrong_instance": "Pod tym adresem odpowiada inny Home Assistant. Aby przekazywać inną instancję, dodaj ją jako nową instancję zdalną."
+    },
+    "abort": {
+      "already_configured": "Już skonfigurowano",
+      "reauth_successful": "Nowy token dostępu działa. Połączenie jest nawiązywane ponownie.",
+      "reconfigure_successful": "Zapisano. Połączenie jest nawiązywane ponownie.",
+      "configured_in_yaml": "Ta instancja zdalna pochodzi z configuration.yaml: zmień ją tam, a następnie uruchom ponownie Home Assistant lub wywołaj akcję ha_fleet.reload.",
+      "not_supported": "Węzeł zdalny nie ma nic do skonfigurowania."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje podstawowe (krok 1/4)",
+        "data": {
+          "entity_prefix": "Prefiks encji (opcjonalnie)",
+          "entity_friendly_name_prefix": "Prefiks nazw encji (opcjonalnie)",
+          "load_components": "Załaduj komponent (jeśli nie jest załadowany)",
+          "service_prefix": "Prefiks akcji",
+          "services": "Akcje zdalne",
+          "camera_interval": "Sekundy między obrazami z kamery"
+        },
+        "data_description": {
+          "entity_prefix": "Dodawany przed identyfikatorami encji przekazywanych z tej instancji zdalnej, na przykład garage_.",
+          "entity_friendly_name_prefix": "Dodawany przed nazwami przekazywanych encji.",
+          "load_components": "Integracje do załadowania na tej instancji, aby ich akcje istniały dla przekazywanych encji.",
+          "service_prefix": "Dodawany przed akcjami instancji zdalnej udostępnionymi tutaj.",
+          "services": "Akcje instancji zdalnej do udostępnienia na tej instancji.",
+          "camera_interval": "Minimalna liczba sekund między dwoma obrazami kamery pobieranymi ze zdalnej instancji; do tego czasu pokazywany jest ostatni obraz. Oszczędza dane na łączu z limitem (4G). Puste: najwyżej jeden obraz na sekundę w podglądzie na żywo."
+        }
+      },
+      "domain_entity_filters": {
+        "title": "Co jest przekazywane (krok 2/4)",
+        "description": "Zostaw Tylko puste, aby przekazywać wszystko. Nigdy ma pierwszeństwo przed Tylko. Na listach encji * zastępuje dowolny tekst: sensor.*_battery.",
+        "sections": {
+          "include": {
+            "name": "Tylko",
+            "description": "Przekazuj tylko to, co jest tu wymienione. Puste: wszystko.",
+            "data": {
+              "include_domains": "Domeny",
+              "include_labels": "Etykiety",
+              "include_areas": "Obszary",
+              "include_entities": "Encje i wzorce"
+            },
+            "data_description": {
+              "include_domains": "Wszystkie encje tych domen, np. light lub sensor.",
+              "include_labels": "Etykiety instancji zdalnej, nadane encji lub jej urządzeniu.",
+              "include_areas": "Obszary instancji zdalnej: obszar encji, a jeśli go nie ma, jej urządzenia.",
+              "include_entities": "Identyfikatory encji lub wzorce z * i ?, np. sensor.*_battery."
+            }
+          },
+          "exclude": {
+            "name": "Nigdy",
+            "description": "Nigdy nie przekazuj tego, co jest tu wymienione, nawet jeśli Tylko to wymienia.",
+            "data": {
+              "exclude_domains": "Domeny",
+              "exclude_labels": "Etykiety",
+              "exclude_areas": "Obszary",
+              "exclude_entities": "Encje i wzorce"
+            },
+            "data_description": {
+              "exclude_domains": "Wszystkie encje tych domen, np. light lub sensor.",
+              "exclude_labels": "Etykiety instancji zdalnej, nadane encji lub jej urządzeniu.",
+              "exclude_areas": "Obszary instancji zdalnej: obszar encji, a jeśli go nie ma, jej urządzenia.",
+              "exclude_entities": "Identyfikatory encji lub wzorce z * i ?, np. sensor.*_battery."
+            }
+          }
+        }
+      },
+      "general_filters": {
+        "title": "Filtry (krok 3/4)",
+        "description": "Dodaj nowy filtr, podając `Identyfikator encji` i jeden lub więcej atrybutów filtra, a następnie naciśnij `Prześlij`. Usuń istniejące filtry, odznaczając je w `Filtry`.\n\nPozostaw `Identyfikator encji` puste i naciśnij `Prześlij`, aby nie wprowadzać dalszych zmian.",
+        "data": {
+          "filter": "Filtry",
+          "entity_id": "Identyfikator encji",
+          "unit_of_measurement": "Jednostka miary",
+          "above": "Powyżej",
+          "below": "Poniżej"
+        },
+        "data_description": {
+          "filter": "Odznacz filtr, aby go usunąć.",
+          "entity_id": "Encja, której dotyczy nowy filtr; dozwolony jest znak *, jak w sensor.*_temperature.",
+          "unit_of_measurement": "Stosuj nowy filtr tylko do stanów z tą jednostką.",
+          "above": "Ignoruj stany powyżej tej wartości.",
+          "below": "Ignoruj stany poniżej tej wartości."
+        }
+      },
+      "events": {
+        "title": "Subskrybowane zdarzenia (krok 4/4)",
+        "description": "Dodaj nowe subskrybowane zdarzenie, wpisując jego nazwę w `Dodaj zdarzenie`, a następnie naciśnij `Prześlij`. Usuń istniejące zdarzenia, odznaczając je w `Zdarzenia`.\n\nPozostaw `Dodaj zdarzenie` puste i naciśnij `Prześlij`, aby nie wprowadzać dalszych zmian.",
+        "data": {
+          "subscribe_events": "Zdarzenia",
+          "add_new_event": "Dodaj zdarzenie"
+        },
+        "data_description": {
+          "subscribe_events": "Odznacz zdarzenie, aby przestać je przekazywać.",
+          "add_new_event": "Typ zdarzenia instancji zdalnej, które ma być wywoływane także na tej instancji."
+        }
+      },
+      "bridge_sync": {
+        "title": "Bridge Sync & Proxy (step 5/5)",
+        "description": "Configure loop-free two-way sync, frontend JS asset syncing, one-way dashboard syncing, and default-deny WebSocket/HTTP proxy allowlists.",
+        "data": {
+          "exclude_remote_entities": "Exclude entities that originated from a remote peer",
+          "sync_assets": "Automatically sync frontend JS assets",
+          "sync_js_paths": "Additional frontend JS paths / patterns",
+          "ws_allowlist": "Allowlisted WebSocket commands / prefixes",
+          "http_allowlist": "Allowlisted HTTP route prefixes",
+          "sync_dashboards": "Dashboards to sync (url_path)",
+          "sync_pipelines": "Assist voice pipelines to sync (name)",
+          "sync_helpers": "Helpers to sync (entity_id or pattern)",
+          "pipeline_engine_map": "Pipeline engine ID mappings (master=slave)",
+          "sync_interval": "Periodic sync interval (minutes, 0 = startup/manual only)",
+          "master_control": "Master control enabled (allow remote provisioning & restart)"
+        },
+        "data_description": {
+          "exclude_remote_entities": "Prevents feedback loops in bidirectional Master <-> Slave setups by ignoring entities already tagged with remote_origin.",
+          "sync_assets": "Fetch Master's Lovelace JS resources and allowlisted integration JS files on connect, cache locally, and register them.",
+          "sync_js_paths": "Extra JS paths or patterns to sync from Master, e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js.",
+          "ws_allowlist": "WebSocket command prefixes or names to proxy to Master (default deny), e.g. markdown_library/*, audiobookshelf_ui/*.",
+          "http_allowlist": "HTTP route prefixes to proxy to Master (default deny), e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*.",
+          "sync_dashboards": "Explicit dashboard url_paths to sync one-way from Master, e.g. grandparents-kitchen.",
+          "sync_pipelines": "Explicit Assist voice pipeline names to sync one-way from Master, e.g. Grandparents Assistant.",
+          "sync_helpers": "Explicit input_boolean/input_number/input_text/input_select patterns to sync Master -> Slave (helpers referenced by synced dashboards are also auto-created).",
+          "pipeline_engine_map": "Optional Master=Slave engine ID mappings (e.g. tts.cloud_say=tts.piper).",
+          "sync_interval": "How often to re-sync assets, dashboards, and pipelines in the background. Set to 0 to sync only on connect and via service calls.",
+          "master_control": "Enable ONLY on Master -> Slave links. Allows remote Config Flows, HACS installs, remote restart, and Master LLM/MCP site management tools."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "Każda encja musi być identyfikatorem encji, np. sensor.temperature, lub wzorcem, np. sensor.*_battery."
+    },
+    "abort": {
+      "not_supported": "Węzeł zdalny nie obsługuje opcji konfiguracji",
+      "not_loaded": "Aby skonfigurować instancję zdalną, musi być załadowana: włącz ją lub najpierw napraw jej połączenie"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "connection": {
+        "name": "Połączenie",
+        "state": {
+          "initializing": "Inicjowanie",
+          "disconnected": "Rozłączono",
+          "connecting": "Łączenie",
+          "connected": "Połączono",
+          "reconnecting": "Ponowne łączenie",
+          "auth_invalid": "Nieprawidłowy token dostępu",
+          "auth_required": "Wymagane uwierzytelnienie"
+        }
+      },
+      "data_received": {
+        "name": "Odebrane dane"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
+    },
+    "binary_sensor": {
+      "connection_watchdog": {
+        "name": "Connection watchdog"
+      }
+    }
+  },
+  "selector": {
+    "instance_type": {
+      "options": {
+        "remote": "Skonfiguruj jako węzeł zdalny",
+        "main": "Dodaj węzeł zdalny"
+      }
+    }
+  },
+  "issues": {
+    "remote_issue": {
+      "title": "{remote}: {title}",
+      "description": "{description}\n\nTa naprawa dotyczy {remote}. Napraw ją tam: [Ustawienia → Naprawy]({url})."
+    },
+    "remote_fixable_issue": {
+      "title": "{remote}: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{remote}: {title}",
+            "description": "{description}\n\nWyślij uruchamia tę naprawę na {remote}. Jeśli to ponowne uruchomienie, {remote} uruchomi się ponownie teraz."
+          }
+        },
+        "abort": {
+          "fix_on_remote": "Nie naprawiono stąd: naprawa wymaga odpowiedzi, token dostępu nie należy do administratora lub {remote} nie odpowiedział. Napraw ją tam: [Ustawienia → Naprawy]({url})."
+        }
+      }
+    }
+  }
+}

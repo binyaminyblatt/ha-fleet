@@ -4,8 +4,8 @@ from __future__ import annotations
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.setup import async_setup_component
 
-from custom_components.remote_homeassistant import connection
-from custom_components.remote_homeassistant.const import CONF_REMOTE, DOMAIN
+from custom_components.ha_fleet import connection
+from custom_components.ha_fleet.const import CONF_REMOTE, DOMAIN
 
 from .conftest import connection_state, setup_entry, state_of, wait_for
 
@@ -48,6 +48,8 @@ async def test_change_the_filters(hass, remote, config_entry):
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["step_id"] == "events"
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "bridge_sync"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
     assert config_entry.options["include_domains"] == ["switch"]
     assert "camera_interval" not in config_entry.options  # left empty: the default
@@ -80,6 +82,7 @@ async def test_saved_values_the_remote_no_longer_lists_can_be_kept(hass, remote,
     assert result["step_id"] == "general_filters"
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
     assert config_entry.options["services"] == ["script.old_script"]
     assert config_entry.options["include_domains"] == ["vacuum"]
@@ -108,6 +111,7 @@ async def test_add_then_remove_a_threshold_filter(hass, remote, config_entry):
     label = "1. sensor.*_temperature, unit: None, above: None, below: 0.0"
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"filter": [label]})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
     assert config_entry.options["filter"] == [
         {"entity_id": "sensor.*_temperature", "unit_of_measurement": None, "above": None, "below": 0.0}
@@ -116,6 +120,7 @@ async def test_add_then_remove_a_threshold_filter(hass, remote, config_entry):
 
     result = await _to_step(hass, config_entry, "general_filters")
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"filter": []})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert config_entry.options["filter"] == []
     await wait_for(lambda: remote.connection_count == 3)
@@ -127,6 +132,7 @@ async def test_add_a_filter_to_options_saved_before(hass, remote, config_entry):
     result = await _to_step(hass, config_entry, "general_filters")
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert config_entry.options["filter"] == []
     await wait_for(lambda: remote.connection_count == 2)
 
@@ -134,6 +140,7 @@ async def test_add_a_filter_to_options_saved_before(hass, remote, config_entry):
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"entity_id": "sensor.b", "above": 5.0})
     label = "1. sensor.b, unit: None, above: 5.0, below: None"
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"filter": [label]})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     await wait_for(lambda: remote.connection_count == 3)  # saved, and the link reloaded to apply it
     assert len(config_entry.runtime_data._filter) == 1
@@ -159,6 +166,8 @@ async def test_add_an_event_to_relay(hass, remote, config_entry):
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"add_new_event": "zha_event"})
     assert result["step_id"] == "events"  # shown again, the new event ticked
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"subscribe_events": ["zha_event"]})
+    assert result["step_id"] == "bridge_sync"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
     assert config_entry.options["subscribe_events"] == ["zha_event"]
 
@@ -227,6 +236,7 @@ async def test_save_patterns_labels_and_areas(hass, remote, config_entry):
             "exclude": {"exclude_areas": ["cellar"]},
         },
     )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
@@ -314,6 +324,7 @@ async def test_seconds_between_camera_images(hass, remote, config_entry):
     result = await hass.config_entries.options.async_configure(result["flow_id"], NO_FILTER)
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert config_entry.options["camera_interval"] == 30
 
     await wait_for(lambda: remote.connection_count == 2)  # saving reloads the entry
@@ -321,3 +332,28 @@ async def test_seconds_between_camera_images(hass, remote, config_entry):
     field = next(key for key in result["data_schema"].schema if key.schema == "camera_interval")
     assert field.description == {"suggested_value": 30}
     hass.config_entries.options.async_abort(result["flow_id"])
+
+
+async def test_bridge_sync_options_step(hass, remote, config_entry):
+    """Bridge sync & proxy allowlist options are saved in step 5/5."""
+    await _connected(hass, remote, config_entry)
+    result = await _to_step(hass, config_entry, "bridge_sync")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "exclude_remote_entities": True,
+            "sync_assets": True,
+            "sync_js_paths": ["/local/bubby-lockdown.js"],
+            "ws_allowlist": ["markdown_library/*", "audiobookshelf_ui/*"],
+            "http_allowlist": ["/api/markdown_library/*", "/api/audiobookshelf_ui/*"],
+            "sync_dashboards": ["grandparents-kitchen"],
+            "sync_interval": 30,
+        },
+    )
+    assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert config_entry.options["sync_assets"] is True
+    assert config_entry.options["sync_js_paths"] == ["/local/bubby-lockdown.js"]
+    assert config_entry.options["ws_allowlist"] == ["markdown_library/*", "audiobookshelf_ui/*"]
+    assert config_entry.options["http_allowlist"] == ["/api/markdown_library/*", "/api/audiobookshelf_ui/*"]
+    assert config_entry.options["sync_dashboards"] == ["grandparents-kitchen"]
+    assert config_entry.options["sync_interval"] == 30

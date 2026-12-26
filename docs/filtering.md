@@ -118,12 +118,12 @@ On a link paid by volume, three things decide what the link costs:
 
 **Camera images.** Set "Seconds between camera images", for example to 30: each camera then asks the remote for one image every 30 seconds at most, and in between every card and live view shows the last image again. Left empty, a live view takes one image per second and a picture card one every 10 seconds. In YAML: `camera_interval: 30`.
 
-**Fewer updates of a chatty sensor?** Not from the main instance: by the time it could skip a change, the change has already crossed the link. Only the remote could send less, and Home Assistant's websocket API has no setting for it ([#343](https://github.com/custom-components/remote_homeassistant/issues/343)). Today, leave such sensors out (Never → `sensor.*_power`), or lower their update rate on the remote, in the integration that makes them.
+**Fewer updates of a chatty sensor?** Not from the main instance: by the time it could skip a change, the change has already crossed the link. Only the remote could send less, and Home Assistant's websocket API has no setting for it ([#343](https://github.com/binyaminyblatt/ha-fleet/issues/343)). Today, leave such sensors out (Never → `sensor.*_power`), or lower their update rate on the remote, in the integration that makes them.
 
 ## The same in YAML
 
 ```yaml
-remote_homeassistant:
+ha_fleet:
   instances:
   - host: 10.0.0.2
     access_token: !secret garage_token

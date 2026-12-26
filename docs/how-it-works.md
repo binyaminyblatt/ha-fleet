@@ -17,7 +17,7 @@ flowchart LR
     M["Remote Home-Assistant<br/>one link per remote<br/>relayed entities, connection sensor"]
   end
   subgraph remote["Remote instance"]
-    D["Discovery page<br/>/api/remote_homeassistant/discovery"]
+    D["Discovery page<br/>/api/ha_fleet/discovery"]
     W["Websocket API<br/>/api/websocket, built in"]
     P["Camera images<br/>/api/camera_proxy"]
   end
@@ -40,7 +40,7 @@ sequenceDiagram
   participant M as Main instance
   participant R as Remote instance
   Note over M,R: 1. Discovery, before each connection
-  M->>R: GET /api/remote_homeassistant/discovery (token)
+  M->>R: GET /api/ha_fleet/discovery (token)
   R-->>M: instance ID, name, versions, installation type
   alt 404
     Note over M: Remote Home-Assistant missing on the remote: retry in 10 s
@@ -148,7 +148,7 @@ An automation that should react to an outage can watch the connection sensor, or
 | Remote node | Only registers the discovery page. Everything else is Home Assistant's own websocket and HTTP API |
 | Websocket commands used | `auth`, `subscribe_events`, `subscribe_entities` (remote 2024.9+), `get_states` (older remote), `get_services`, `call_service`, `config/entity_registry/list_for_display` and `config/device_registry/list` (labels and areas), `config/label_registry/list` (label filters), `unsubscribe_events`; the options form also sends `get_states`, `config/label_registry/list` and `config/area_registry/list` |
 | Discovery page | Answers `uuid` (the remote's instance ID, which survives restarts and address changes), `location_name`, `ha_version`, `installation_type` and, from 4.7, `integration_version`. Read when a remote is added (title, and the same remote cannot be added twice), when the YAML is reloaded (to find its entry), and before each connection (right instance, token still valid, versions for the diagnostics). It needs a valid token. A remote node on an older version simply leaves the newer fields out |
-| HTTP requests | `GET /api/remote_homeassistant/discovery` before each connection, `GET /api/camera_proxy/<camera>` for images, both with the token |
+| HTTP requests | `GET /api/ha_fleet/discovery` before each connection, `GET /api/camera_proxy/<camera>` for images, both with the token |
 | Relayed entities | Written as states, with an entity registry entry so they can be renamed. Unique ID: first 16 characters of the remote's instance ID, then the entity ID. Cameras are real camera entities |
 | Other events | Fired on the main instance's event bus with their data and context, marked as coming from a remote |
 | Label and area changes | Registries read again 2 seconds after the last change, then the subscription is renewed. A new entity waits for that read before it is relayed |

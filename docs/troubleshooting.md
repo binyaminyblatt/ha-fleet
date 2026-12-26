@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Find your symptom below: each entry says what you see, why, and what to do.
-Still stuck? Open a [bug report](https://github.com/custom-components/remote_homeassistant/issues/new?template=bug_report.yml) and attach the diagnostics file.
+Still stuck? Open a [bug report](https://github.com/binyaminyblatt/ha-fleet/issues/new?template=bug_report.yml) and attach the diagnostics file.
 
 - [Collect information](#collect-information)
 - The link does not connect:
@@ -38,7 +38,7 @@ IP, Tailscale, host name…), the last 20 link events with their reason, your fi
 registered under another ID or no longer relayed. Tokens, host names, IP addresses, the instance ID, the remote's name
 and your prefixes are left out. The file can also be downloaded for an entry that is disabled or failed to load.
 
-**Logs.** Settings → System → Logs, search for `remote_homeassistant`. For more detail: on the integration page,
+**Logs.** Settings → System → Logs, search for `ha_fleet`. For more detail: on the integration page,
 ⋮ → Enable debug logging, reproduce the problem, then ⋮ → Disable debug logging: Home Assistant downloads the log file.
 
 > [!WARNING]
@@ -55,7 +55,7 @@ and your prefixes are left out. The file can also be downloaded for an entry tha
 `auth_invalid` on the connection sensor and Home Assistant asks for a new token under Settings → Devices & services;
 the main instance stops trying, so that the remote does not ban it. Before 4.8: `failed to fetch instance info` with
 `InvalidAuth` every 10 seconds. On the remote, `Login attempt or request with invalid authentication from …
-Requested URL: '/api/remote_homeassistant/discovery'`.
+Requested URL: '/api/ha_fleet/discovery'`.
 
 **Why:** the remote refused the request. Every refusal (HTTP 4xx) except 404 shows as invalid credentials, so the
 token is not always the cause. From 4.7 the diagnostics history shows the HTTP code (`InvalidAuth: HTTP 401`).
@@ -78,15 +78,15 @@ token is not always the cause. From 4.7 the diagnostics history shows the HTTP c
 **You see:** this message when adding the remote (before 4.7: "You need to install Remote Home Assistant on this
 host…"), or `EndpointMissing` in the logs.
 
-**Why:** the address does not answer on `/api/remote_homeassistant/discovery`: the integration is missing or not
+**Why:** the address does not answer on `/api/ha_fleet/discovery`: the integration is missing or not
 loaded on the remote, the address points to another instance (the main one itself, for example), or a proxy does not
 forward `/api/`.
 
 **Fix:** install the integration on the remote too, then load it in one of two ways, and restart the remote:
 - Settings → Devices & services → Add integration → Remote Home-Assistant → **Setup as remote node**;
-- or in its `configuration.yaml` (both lines are needed: `remote_homeassistant:` alone is refused):
+- or in its `configuration.yaml` (both lines are needed: `ha_fleet:` alone is refused):
   ```yaml
-  remote_homeassistant:
+  ha_fleet:
     instances:
   ```
 
@@ -139,10 +139,10 @@ enter a larger value: entities and options are kept.
 
 ### Home Assistant takes about 5 minutes to start when a remote is offline
 
-**You see:** `Setup timed out for bootstrap waiting on … remote_homeassistant …` or `Something is blocking Home
+**You see:** `Setup timed out for bootstrap waiting on … ha_fleet …` or `Something is blocking Home
 Assistant from wrapping up the start up phase`.
 
-**Why:** before 4.8 ([#383](https://github.com/custom-components/remote_homeassistant/issues/383)), startup waited
+**Why:** before 4.8 ([#383](https://github.com/binyaminyblatt/ha-fleet/issues/383)), startup waited
 for the connection, which retries until the remote answers. Home Assistant moves on after its own timeout.
 
 **Fix:** update to 4.8: the link connects in the background. Before, if a remote will stay offline, disable its entry
@@ -161,13 +161,13 @@ back. Before, if the drops are short and only the messages bother you, hide the 
 ```yaml
 logger:
   logs:
-    custom_components.remote_homeassistant: error
+    custom_components.ha_fleet: error
 ```
 
 ### States stop updating while the link shows connected
 
 **Why:** before 4.8, one message the integration could not handle, or a connection attempt that timed out, stopped the
-link for good ([#215](https://github.com/custom-components/remote_homeassistant/issues/215)). From 4.8 such a
+link for good ([#215](https://github.com/binyaminyblatt/ha-fleet/issues/215)). From 4.8 such a
 message is skipped (`message_ignored` in the diagnostics) and every failure is retried.
 
 **Fix:** update to 4.8. Before, reload the entry (⋮ → Reload), then open a bug report with the diagnostics file, downloaded before the reload
@@ -209,7 +209,7 @@ alerted of a drop, trigger on the connection sensor leaving `connected`. Its sta
 
 **Why:** when a relayed entity's ID was already taken (by a local entity, or by an older registration), Home Assistant
 registered it as `…_2`, while its states are still written to the original ID
-([#363](https://github.com/custom-components/remote_homeassistant/issues/363)). The `_2` entry stays unavailable. If a
+([#363](https://github.com/binyaminyblatt/ha-fleet/issues/363)). The `_2` entry stays unavailable. If a
 local entity owns the original ID, the remote's states overwrite it.
 
 **Fix:** in Settings → Entities, select the unavailable `_2` entries, then Remove. If a local entity has the same ID,
@@ -229,7 +229,7 @@ Settings → Entities.
 **You see:** IDs like `light.home_garage_home_garage_desk`, and a registry that keeps growing.
 
 **Why:** two instances relay each other: each one sends back what it received, with one more prefix
-([#294](https://github.com/custom-components/remote_homeassistant/issues/294)).
+([#294](https://github.com/binyaminyblatt/ha-fleet/issues/294)).
 
 **Fix:** on at least one side, list only the entities to relay (include entities), never entities that are themselves
 relayed. Then remove the leftovers in Settings → Entities, filtered on Remote Home-Assistant.
@@ -242,13 +242,13 @@ the same with `include_domains`, `exclude_entities`…
 **Why:** the form only accepts what the remote reports right now. A saved value the remote no longer has (a removed
 service, entity or domain, a disabled device), or many saved values while the link is down, are refused, and cannot be
 unticked because they are not in the list
-([#362](https://github.com/custom-components/remote_homeassistant/issues/362)).
+([#362](https://github.com/binyaminyblatt/ha-fleet/issues/362)).
 
 **Fix:** update to 4.7 or later: the form accepts these values, and you can untick them. On 4.6 and earlier:
 1. Check that the connection sensor shows `connected`, then open the options again.
 2. Still refused: remove the remote and add it again, then set the options. Entity IDs stay the same.
 
-With YAML, change the configuration, then call the `remote_homeassistant.reload` action.
+With YAML, change the configuration, then call the `ha_fleet.reload` action.
 
 ## Actions
 
@@ -269,7 +269,7 @@ Actions such as `hdmi_cec.volume`, or a script that lives on the remote, have no
 
 ### KeyError: 'service_description_cache'
 
-**Why:** before 4.8 ([#190](https://github.com/custom-components/remote_homeassistant/issues/190)): with proxy
+**Why:** before 4.8 ([#190](https://github.com/binyaminyblatt/ha-fleet/issues/190)): with proxy
 services, the integration expects a cache that Home Assistant only creates once something needs action descriptions
 (a script, the action list).
 

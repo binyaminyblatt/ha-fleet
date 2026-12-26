@@ -1,91 +1,102 @@
 [![License][license-shield]](LICENSE.md)
-
 [![hacs][hacsbadge]][hacs]
-![Project Maintenance][maintenance-shield]
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=binyaminyblatt&repository=ha-fleet&category=integration)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ha_fleet)
 
-<img align="left" width="80" height="80" src="icons/icon.png" alt="App icon">
+<img align="left" width="80" height="80" src="custom_components/ha_fleet/brand/icon.png" alt="Home Assistant Fleet icon">
 
-# Remote Home-Assistant
+# Home Assistant Fleet (`ha_fleet`)
 
-_Link several Home Assistant instances together._
+_Independent Home Assistant fleet management integration for loop-free Master <-> Slave bridging, asset/dashboard/pipeline/helper synchronization, default-deny WS/HTTP proxying, and Master-only remote site provisioning._
 
-The main instance shows the entities of one or more remote instances as its own, and sends them its actions. A remote can be another house, a garage, a Raspberry Pi next to a Z-Wave or Zigbee stick: you keep one dashboard and one set of automations.
-
-- States, attributes and cameras of the remote, under a prefix you choose.
-- Actions on these entities are sent to the remote.
-- You choose what is relayed: by domain, label, area, entity or pattern.
-- The link heals by itself; during an outage the entities stay, `unavailable`.
-
-## What is relayed
-
-| From the remote | On the main instance |
-|---|---|
-| States and attributes of its entities | Same states, under the prefix you choose, filtered by your options |
-| Actions on a relayed entity (`light.turn_on`…) | Forwarded to the remote; a refusal is written to the log |
-| Cameras | Camera entities; images fetched from the remote when someone looks (live view: 1 image per second, or fewer on a [metered link](docs/filtering.md#data-usage-on-a-metered-link); no video stream) |
-| `state_changed` events | Always (that is how states arrive). From Home Assistant 2024.9 on the remote, only for the entities your filter keeps, and only what changed: less data on metered links |
-| Repairs (restart required, add-on to update…) | Shown under Settings → Repairs, named after the remote. One that only asks for a confirmation, like a restart, is fixed from here: you confirm, it runs on the remote (administrator token). The others link to the remote. Gone once fixed there |
-| Other events | Only those listed under ["Subscribed events"](docs/filtering.md#subscribed-events) |
-| Actions without an entity (`hdmi_cec.volume`, a script) | Only through a [proxy action](docs/configuration.md#proxy-actions) |
-| Action responses (weather forecasts, to-do items, calendar events) | Not relayed |
-| Devices, areas, labels, history recorded during an outage | Not relayed; areas and labels of the remote can choose what is relayed |
-
-During an outage, actions are not kept for later: an action called while the link is down is written to the log and dropped.
-
-## How it works
-
-The remote only answers a small discovery page. The main instance does the rest through the websocket API every Home Assistant already has: one link per remote, states and events in, actions out, camera images only when someone looks. Diagrams and details: [How it works](docs/how-it-works.md).
-
-## Compatibility
-
-- **Main instance:** Home Assistant 2024.12 or later (tested on 2024.12 and the current release).
-- **Remote instance:** any Home Assistant from 0.111, with this integration set up as a remote node. Some features need a more recent remote; an older one keeps working without them:
-  - filtering on the remote, so that it sends only what passes the filter: 2024.9;
-  - filters by label: 2024.4;
-  - filters by area: 2023.3.
-- **Versions of the integration:** the remote node only serves a discovery page, unchanged since 4.0 apart from the version number added in 4.7. Main and remote can be updated in any order; a remote you cannot reach can stay on its version.
-
-## Installation
-
-The integration *must* be installed on both instances: with HACS (install, then restart), or by copying the `custom_components/remote_homeassistant` folder into your [custom_components folder](https://developers.home-assistant.io/docs/creating_integration_file_structure/#where-home-assistant-looks-for-integrations).
-
-1. **Remote instance**: Settings → Devices & services → Add integration → Remote Home-Assistant → *Setup as remote node*, then create a long-lived access token (user profile → Security).
-2. **Main instance**: Settings → Devices & services → Add integration → Remote Home-Assistant → *Add a remote node*, with the host, the port and the token.
-3. **Main instance**: Configure, to add a prefix and choose what is relayed.
-
-Details, YAML and every option: [Configuration](docs/configuration.md).
-
-## Documentation
-
-| Page | What is in it |
-|---|---|
-| [How it works](docs/how-it-works.md) | The link, a connection step by step, the path of a state and of an action, outages. With diagrams |
-| [Configuration](docs/configuration.md) | Setup on both instances, options, changing the address or the token, a dedicated user, YAML, proxy actions, removal |
-| [Choosing what is relayed](docs/filtering.md) | Only and Never (domains, labels, areas, patterns), filters above / below, subscribed events, data usage on a metered link |
-| [Troubleshooting](docs/troubleshooting.md) | The common problems and their fixes, and what to attach to a bug report |
-
-## Troubleshooting
-
-The most common problems, with their fixes, are in the [troubleshooting guide](docs/troubleshooting.md):
-
-- **Invalid credentials**: wrong or revoked token, a user limited to the local network, an IP banned by the remote, or "Secure" not matching the port.
-- **"Remote Home-Assistant is not loaded on this host"** (before 4.7: "You need to install Remote Home Assistant on this host"): the integration is not loaded on the remote (add it there as "Setup as remote node").
-- **Failed to connect**: host without `http://` or port, 443 behind a proxy or Cloudflare, websockets allowed by the proxy.
-- **Only one of two remotes connects**: a copied remote shares the other's instance ID; delete `.storage/core.uuid` on it and restart.
-- **"… is not a valid option" in the options**: fixed in 4.7; before, values the remote no longer has block the form.
-- **Duplicate `_2` entities, entities that cannot be deleted, endless prefixes, missing actions, cameras.**
-
-To report a bug, attach the diagnostics file (4.7 and later: ⋮ next to the remote → Download diagnostics). It leaves out tokens, addresses and instance IDs.
-
-## Roadmap
-
-What comes next, version by version, is in the [roadmap](https://github.com/custom-components/remote_homeassistant/issues/430) and the [milestones](https://github.com/custom-components/remote_homeassistant/milestones). Add a 👍 to an issue you need: it helps decide what comes first.
+Originally derived from [`custom-components/remote_homeassistant`](https://github.com/custom-components/remote_homeassistant) (Apache-2.0), **Home Assistant Fleet** is developed independently for zero-YAML multi-site fleet management.
 
 ---
 
-See also the discussion on https://github.com/home-assistant/home-assistant/pull/13876 and https://github.com/home-assistant/architecture/issues/246 for this component
+## Key Capabilities
+
+### 1. Loop-Free Bidirectional Entity & Service Sync
+- Relays entity states, attributes, cameras, repairs, and subscribed events over WebSocket with full `include` / `exclude` filtering by domain, entity, shell pattern (`sensor.*_battery`), label, or area.
+- Tags relayed entities with `remote_origin` (`exclude_remote_entities: true` by default) so bidirectional Master <-> Slave links never re-export remote-originated entities or create `_2` feedback loops.
+- Forwards entity actions and allowlisted proxy services (`service_prefix` + `services`) back to the owning instance.
+
+### 2. Automatic Frontend JS Asset Sync (Slave)
+- Enable `sync_assets` (and optional `sync_js_paths` such as `/local/bubby-lockdown.js`, `/markdown_library/markdown-library-card.js`, `/audiobookshelf_ui/audiobookshelf-player-card.js`) to automatically fetch Master's Lovelace JS resources and allowlisted integration JS files.
+- Caches assets locally under `.storage/ha_fleet/assets/<entry_id>/` (mirroring `/local/*` into `www/` when present), serves them at their exact static paths, registers Lovelace resources, and calls `add_extra_js_url`.
+
+### 3. Default-Deny WebSocket & HTTP Proxy Forwarding (Slave -> Master)
+- Configure `ws_allowlist` (e.g., `markdown_library/*`, `audiobookshelf_ui/*`) and `http_allowlist` (e.g., `/api/markdown_library/*`, `/api/audiobookshelf_ui/*`) on Slave.
+- Slave registers only the allowlisted WS commands and authenticated HTTP proxy routes locally and forwards them over its existing authenticated link to Master.
+- **Default Deny:** Any WS command, HTTP route, entity, or service not explicitly allowlisted is rejected, keeping Master's integrations and API keys off Slave.
+
+### 4. One-Way Dashboard, Voice Pipeline & Helper Sync (Master -> Slave)
+- **Dashboards (`sync_dashboards`):** Syncs allowlisted dashboard `url_path`s (e.g. `grandparents-kitchen`), creating missing dashboards on Slave and preserving `title`, `icon`, `require_admin`, `show_in_sidebar`, and views/cards.
+- **Assist Voice Pipelines (`sync_pipelines`, `pipeline_engine_map`):** Syncs allowlisted pipelines via `assist_pipeline/pipeline/list`, `create`, and `update` (`language`, `conversation_engine`, `conversation_language`, `stt_engine`, `stt_language`, `tts_engine`, `tts_language`, `tts_voice`, `wake_word_entity`, `prefer_local_intents`) with optional `master=slave` engine ID remapping.
+- **Helpers (`sync_helpers`):** Syncs allowlisted `input_boolean`, `input_number`, `input_text`, and `input_select` definitions—and automatically creates missing helpers referenced by synced dashboards.
+- **Dry Run & Rollback Snapshots:** Pass `dry_run: true` to `ha_fleet.sync_dashboards`, `ha_fleet.sync_pipelines`, or `ha_fleet.sync_all` to preview changes without writing. Real syncs save pre-overwrite snapshots in `.storage/ha_fleet/snapshots/<entry_id>/` for one-click restore via `ha_fleet.rollback_sync`.
+
+### 5. Fleet Monitoring & Reconnect Auto-Sync
+- `sensor.ha_fleet_local_time`: Updates every minute on each instance with local `HH:MM` state and `time_zone`, `utc_offset`, and `iso_timestamp` attributes for cross-timezone Master automations.
+- `binary_sensor.<site>_connection_watchdog`: `connectivity` binary sensor reflecting the WebSocket link state.
+- `sensor.<site>_last_sync`: Diagnostic timestamp sensor with `status` (`idle`, `ok`, `error`) and `last_error` attributes.
+- Automatically runs `sync_all` when a Slave reconnects after being offline (and optionally on a `sync_interval` in minutes).
+
+### 6. Master-Only Remote Provisioning & LLM / MCP Tools
+When **`master_control`** is enabled on a **Master -> Slave** link (never on Slave -> Master links):
+- **`ha_fleet.remote_config_flow`:** Start, step through, or abort Config Flows and Options Flows on Slave.
+- **`ha_fleet.remote_hacs_add_repo` & `ha_fleet.remote_hacs_install`:** Add custom HACS repositories and install/update packages on Slave.
+- **`ha_fleet.remote_restart`:** Restart a Slave instance remotely.
+- **`ha_fleet.provision_site`:** Chain HACS add/install -> optional restart -> Config Flows -> `sync_helpers` -> `sync_all` in a single call.
+- **LLM / MCP API (`ha_fleet_sites`):** Exposes `list_sites`, `sync_site`, `provision_hacs`, `configure_integration`, `restart_site`, and `provision_site` tools to Home Assistant's LLM/Assist layer on Master only.
+
+---
+
+## Installation
+
+Install **Home Assistant Fleet** on both Master and Slave instances:
+
+1. **Via HACS (Recommended):** Click the **Open repository in HACS** badge above (or add `https://github.com/binyaminyblatt/ha-fleet` as a custom Integration repository in HACS), install, and restart Home Assistant.
+2. **Manual:** Copy `custom_components/ha_fleet` into your Home Assistant `config/custom_components/` directory and restart.
+
+## Configuration (100% UI)
+
+1. On each instance, go to **Settings → Devices & services → Add integration → Home Assistant Fleet** and choose **Setup as remote node** (so the peer can discover it).
+2. Create a long-lived access token on the peer (**User Profile → Security**).
+3. Add a connection via **Add integration → Home Assistant Fleet → Add a remote node** (`host`, `port`, `secure`, `verify_ssl`, `access_token`).
+4. Open **Configure** on the entry to adjust all 5 UI steps:
+   - **Step 1/5:** Prefixes, proxy services, camera interval
+   - **Step 2/5:** Only / Never entity, domain, label, and area filters
+   - **Step 3/5:** Threshold filters
+   - **Step 4/5:** Subscribed events
+   - **Step 5/5 (Bridge Sync & Proxy):** `exclude_remote_entities`, `sync_assets`, `sync_js_paths`, `ws_allowlist`, `http_allowlist`, `sync_dashboards`, `sync_pipelines`, `sync_helpers`, `pipeline_engine_map`, `sync_interval`, and `master_control`
+
+---
+
+## Services
+
+| Service | Description |
+|---|---|
+| `ha_fleet.reload` | Reload YAML configuration entries |
+| `ha_fleet.sync_assets` | Fetch and register Lovelace & allowlisted JS assets |
+| `ha_fleet.sync_dashboards` | Sync allowlisted dashboards (supports `dry_run: true`) |
+| `ha_fleet.sync_pipelines` | Sync allowlisted Assist voice pipelines (supports `dry_run: true`) |
+| `ha_fleet.sync_helpers` | Sync allowlisted `input_*` helpers |
+| `ha_fleet.sync_all` | Run asset, dashboard, pipeline, and helper sync together |
+| `ha_fleet.rollback_sync` | Restore a dashboard or pipeline from its `.storage` snapshot |
+| `ha_fleet.remote_config_flow` | *(Master-only)* Start/step/abort Config & Options Flows on Slave |
+| `ha_fleet.remote_hacs_add_repo` | *(Master-only)* Add a custom HACS repository on Slave |
+| `ha_fleet.remote_hacs_install` | *(Master-only)* Install/update a HACS repository on Slave |
+| `ha_fleet.remote_restart` | *(Master-only)* Restart a Slave instance |
+| `ha_fleet.provision_site` | *(Master-only)* End-to-end site provisioning pipeline |
+
+---
+
+## Compatibility, Attribution & License
+
+- **Home Assistant:** `2024.12.0` or later.
+- **License:** Apache-2.0 ([LICENSE.md](LICENSE.md)).
+- **Attribution:** Derived from [`custom-components/remote_homeassistant`](https://github.com/custom-components/remote_homeassistant) under the Apache License 2.0. All original copyright and license notices are retained; modified files carry modification notices per Apache-2.0 Section 4(b).
 
 [hacs]: https://github.com/hacs/integration
 [hacsbadge]: https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge
-[license-shield]: https://img.shields.io/github/license/lukas-hetzenecker/home-assistant-remote.svg?style=for-the-badge
-[maintenance-shield]: https://img.shields.io/badge/maintainer-lukas--hetzenecker-blue.svg?style=for-the-badge
+[license-shield]: https://img.shields.io/github/license/binyaminyblatt/ha-fleet.svg?style=for-the-badge

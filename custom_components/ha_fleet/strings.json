@@ -1,0 +1,259 @@
+{
+  "config": {
+    "flow_title": "Remote: {name}",
+    "step": {
+      "user": {
+        "title": "Select installation type",
+        "description": "The remote node is the instance on which the states are gathered from"
+      },
+      "connection_details": {
+        "title": "Connection details",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Secure",
+          "verify_ssl": "Verify SSL",
+          "access_token": "Access token",
+          "max_message_size": "Maximum Message Size"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the remote instance, without http:// and without a path.",
+          "port": "Port of the remote instance: 8123 by default, 443 behind a reverse proxy or a tunnel.",
+          "secure": "Use https and wss. Turn it on when the remote is reached through a reverse proxy or a tunnel.",
+          "verify_ssl": "Check the certificate of the remote. Turn it off only for a self-signed certificate.",
+          "access_token": "Long-lived access token created on the remote instance (user profile → Security).",
+          "max_message_size": "Largest message accepted from the remote, in bytes. Raise it if a large remote disconnects right after connecting."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New access token for {name}",
+        "description": "{name} refuses the access token of this link. Create a long-lived access token on that instance (user profile → Security) and paste it here. Nothing else changes: entities and options are kept.",
+        "data": {
+          "access_token": "Access token"
+        },
+        "data_description": {
+          "access_token": "Long-lived access token created on the remote instance (user profile → Security)."
+        }
+      },
+      "reconfigure": {
+        "title": "Connection to {name}",
+        "description": "Change how this instance reaches {name}. It must be the same Home Assistant: entities and options are kept.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Secure",
+          "verify_ssl": "Verify SSL",
+          "access_token": "Access token",
+          "max_message_size": "Maximum Message Size"
+        },
+        "data_description": {
+          "host": "Host name or IP address of the remote instance, without http:// and without a path.",
+          "port": "Port of the remote instance: 8123 by default, 443 behind a reverse proxy or a tunnel.",
+          "secure": "Use https and wss. Turn it on when the remote is reached through a reverse proxy or a tunnel.",
+          "verify_ssl": "Check the certificate of the remote. Turn it off only for a self-signed certificate.",
+          "access_token": "Long-lived access token created on the remote instance (user profile → Security). Leave empty to keep the current one.",
+          "max_message_size": "Largest message accepted from the remote, in bytes. Raise it if a large remote disconnects right after connecting."
+        }
+      }
+    },
+    "error": {
+      "api_problem": "Bad response from server",
+      "cannot_connect": "Failed to connect to server",
+      "invalid_auth": "Invalid credentials",
+      "unsupported_version": "Unsupported version. At least version 0.111 is required.",
+      "unknown": "An unknown error occurred",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then add it as a remote node (Add integration → Home Assistant Fleet → Setup as remote node).",
+      "wrong_instance": "Another Home Assistant answers at this address. To relay a different instance, add it as a new remote."
+    },
+    "abort": {
+      "already_configured": "Already configured",
+      "reauth_successful": "The new access token works. The link is reconnecting.",
+      "reconfigure_successful": "Saved. The link is reconnecting.",
+      "configured_in_yaml": "This remote comes from configuration.yaml: change it there, then restart Home Assistant or call the ha_fleet.reload action.",
+      "not_supported": "A remote node has nothing to configure."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Basic Options (step 1/4)",
+        "data": {
+          "entity_prefix": "Entity prefix (optional)",
+          "entity_friendly_name_prefix": "Entity name prefix (optional)",
+          "load_components": "Load component (if not loaded)",
+          "service_prefix": "Service prefix",
+          "services": "Remote Services",
+          "camera_interval": "Seconds between camera images"
+        },
+        "data_description": {
+          "entity_prefix": "Added in front of the entity IDs relayed from this remote, such as garage_.",
+          "entity_friendly_name_prefix": "Added in front of the names of the relayed entities.",
+          "load_components": "Integrations to load on this instance so that their actions exist for the relayed entities.",
+          "service_prefix": "Added in front of the actions of the remote made available here.",
+          "services": "Actions of the remote to make available on this instance.",
+          "camera_interval": "Fewest seconds between two images of a camera asked of the remote; until then, the last image is shown again. Saves data on a metered link (4G). Empty: at most one image per second in a live view."
+        }
+      },
+      "domain_entity_filters": {
+        "title": "What is relayed (step 2/4)",
+        "description": "Leave Only empty to relay everything. Never wins over Only. In the entity lists, * stands for any text: sensor.*_battery.",
+        "sections": {
+          "include": {
+            "name": "Only",
+            "description": "Relay only what is listed here. Empty: everything.",
+            "data": {
+              "include_domains": "Domains",
+              "include_labels": "Labels",
+              "include_areas": "Areas",
+              "include_entities": "Entities and patterns"
+            },
+            "data_description": {
+              "include_domains": "Every entity of these domains, such as light or sensor.",
+              "include_labels": "Labels of the remote, set on the entity or on its device.",
+              "include_areas": "Areas of the remote: the entity's, else its device's.",
+              "include_entities": "Entity IDs, or patterns with * and ?, such as sensor.*_battery."
+            }
+          },
+          "exclude": {
+            "name": "Never",
+            "description": "Never relay what is listed here, even when Only lists it.",
+            "data": {
+              "exclude_domains": "Domains",
+              "exclude_labels": "Labels",
+              "exclude_areas": "Areas",
+              "exclude_entities": "Entities and patterns"
+            },
+            "data_description": {
+              "exclude_domains": "Every entity of these domains, such as light or sensor.",
+              "exclude_labels": "Labels of the remote, set on the entity or on its device.",
+              "exclude_areas": "Areas of the remote: the entity's, else its device's.",
+              "exclude_entities": "Entity IDs, or patterns with * and ?, such as sensor.*_battery."
+            }
+          }
+        }
+      },
+      "general_filters": {
+        "title": "Filters (step 3/4)",
+        "description": "Add a new filter by specifying `Entity ID`, one or more filter attributes and press `Submit`. Remove existing filters by unticking them in `Filters`.\n\nLeave `Entity ID` empty and press `Submit` to make no further changes.",
+        "data": {
+          "filter": "Filters",
+          "entity_id": "Entity ID",
+          "unit_of_measurement": "Unit of measurement",
+          "above": "Above",
+          "below": "Below"
+        },
+        "data_description": {
+          "filter": "Untick a filter to remove it.",
+          "entity_id": "Entity the new filter applies to; * is allowed, as in sensor.*_temperature.",
+          "unit_of_measurement": "Only apply the new filter to states with this unit.",
+          "above": "Ignore states above this value.",
+          "below": "Ignore states below this value."
+        }
+      },
+      "events": {
+        "title": "Subscribed events (step 4/4)",
+        "description": "Add a new subscribed event by entering its name in `Add new event` and press `Submit`. Remove existing events by unticking them in `Events`.\n\nLeave `Add new event` and press `Submit` to make no further changes.",
+        "data": {
+          "subscribe_events": "Events",
+          "add_new_event": "Add new event"
+        },
+        "data_description": {
+          "subscribe_events": "Untick an event to stop relaying it.",
+          "add_new_event": "Event type of the remote to fire on this instance as well."
+        }
+      },
+      "bridge_sync": {
+        "title": "Bridge Sync & Proxy (step 5/5)",
+        "description": "Configure loop-free two-way sync, frontend JS asset syncing, one-way dashboard syncing, and default-deny WebSocket/HTTP proxy allowlists.",
+        "data": {
+          "exclude_remote_entities": "Exclude entities that originated from a remote peer",
+          "sync_assets": "Automatically sync frontend JS assets",
+          "sync_js_paths": "Additional frontend JS paths / patterns",
+          "ws_allowlist": "Allowlisted WebSocket commands / prefixes",
+          "http_allowlist": "Allowlisted HTTP route prefixes",
+          "sync_dashboards": "Dashboards to sync (url_path)",
+          "sync_pipelines": "Assist voice pipelines to sync (name)",
+          "sync_helpers": "Helpers to sync (entity_id or pattern)",
+          "pipeline_engine_map": "Pipeline engine ID mappings (master=slave)",
+          "sync_interval": "Periodic sync interval (minutes, 0 = startup/manual only)",
+          "master_control": "Master control enabled (allow remote provisioning & restart)"
+        },
+        "data_description": {
+          "exclude_remote_entities": "Prevents feedback loops in bidirectional Master <-> Slave setups by ignoring entities already tagged with remote_origin.",
+          "sync_assets": "Fetch Master's Lovelace JS resources and allowlisted integration JS files on connect, cache locally, and register them.",
+          "sync_js_paths": "Extra JS paths or patterns to sync from Master, e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js.",
+          "ws_allowlist": "WebSocket command prefixes or names to proxy to Master (default deny), e.g. markdown_library/*, audiobookshelf_ui/*.",
+          "http_allowlist": "HTTP route prefixes to proxy to Master (default deny), e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*.",
+          "sync_dashboards": "Explicit dashboard url_paths to sync one-way from Master, e.g. grandparents-kitchen.",
+          "sync_pipelines": "Explicit Assist voice pipeline names to sync one-way from Master, e.g. Grandparents Assistant.",
+          "sync_helpers": "Explicit input_boolean/input_number/input_text/input_select patterns to sync Master -> Slave (helpers referenced by synced dashboards are also auto-created).",
+          "pipeline_engine_map": "Optional Master=Slave engine ID mappings (e.g. tts.cloud_say=tts.piper).",
+          "sync_interval": "How often to re-sync assets, dashboards, and pipelines in the background. Set to 0 to sync only on connect and via service calls.",
+          "master_control": "Enable ONLY on Master -> Slave links. Allows remote Config Flows, HACS installs, remote restart, and Master LLM/MCP site management tools."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "Each entity must be an entity ID, such as sensor.temperature, or a pattern, such as sensor.*_battery."
+    },
+    "abort": {
+      "not_supported": "No configuration options supported for a remote node",
+      "not_loaded": "The remote must be loaded to be configured: enable it or fix its connection first"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connection_watchdog": {
+        "name": "Connection watchdog"
+      }
+    },
+    "sensor": {
+      "connection": {
+        "name": "Connection",
+        "state": {
+          "initializing": "Initializing",
+          "disconnected": "Disconnected",
+          "connecting": "Connecting",
+          "connected": "Connected",
+          "reconnecting": "Re-connecting",
+          "auth_invalid": "Invalid access token",
+          "auth_required": "Authentication Required"
+        }
+      },
+      "data_received": {
+        "name": "Data received"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
+    }
+  },
+  "selector": {
+    "instance_type": {
+      "options": {
+        "remote": "Setup as remote node",
+        "main": "Add a remote node"
+      }
+    }
+  },
+  "issues": {
+    "remote_issue": {
+      "title": "{remote}: {title}",
+      "description": "{description}\n\nThis repair is on {remote}. Fix it there: [Settings → Repairs]({url})."
+    },
+    "remote_fixable_issue": {
+      "title": "{remote}: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{remote}: {title}",
+            "description": "{description}\n\nSubmit runs this repair on {remote}. For a restart, {remote} restarts now."
+          }
+        },
+        "abort": {
+          "fix_on_remote": "Not fixed from here: the repair asks for answers, the access token is not an administrator's, or {remote} did not answer. Fix it there: [Settings → Repairs]({url})."
+        }
+      }
+    }
+  }
+}

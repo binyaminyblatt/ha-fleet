@@ -1,0 +1,259 @@
+{
+  "config": {
+    "flow_title": "Remote: {name}",
+    "step": {
+      "user": {
+        "title": "Selecione o tipo de instalação",
+        "description": "O nó remoto é a instância na qual os estados são coletados de"
+      },
+      "connection_details": {
+        "title": "Detalhes da conexão",
+        "data": {
+          "host": "Host",
+          "port": "Porta",
+          "secure": "Protegido",
+          "verify_ssl": "Verificar SSL",
+          "access_token": "Token de acesso",
+          "max_message_size": "Tamanho máximo da mensagem"
+        },
+        "data_description": {
+          "host": "Nome do host ou endereço IP da instância remota, sem http:// e sem caminho.",
+          "port": "Porta da instância remota: 8123 por padrão, 443 atrás de um proxy reverso ou de um túnel.",
+          "secure": "Usa https e wss. Ative quando o remoto for acessado por um proxy reverso ou um túnel.",
+          "verify_ssl": "Verifica o certificado do remoto. Desative apenas para um certificado autoassinado.",
+          "access_token": "Token de acesso de longa duração criado na instância remota (perfil do usuário → Segurança).",
+          "max_message_size": "Maior mensagem aceita do remoto, em bytes. Aumente se um remoto grande se desconectar logo após conectar."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Novo token de acesso para {name}",
+        "description": "{name} recusa o token de acesso desta conexão. Crie um token de acesso de longa duração nessa instância (perfil do usuário → Segurança) e cole-o aqui. Nada mais muda: entidades e opções são mantidas.",
+        "data": {
+          "access_token": "Token de acesso"
+        },
+        "data_description": {
+          "access_token": "Token de acesso de longa duração criado na instância remota (perfil do usuário → Segurança)."
+        }
+      },
+      "reconfigure": {
+        "title": "Conexão com {name}",
+        "description": "Altere como esta instância alcança {name}. Deve ser o mesmo Home Assistant: entidades e opções são mantidas.",
+        "data": {
+          "host": "Host",
+          "port": "Porta",
+          "secure": "Protegido",
+          "verify_ssl": "Verificar SSL",
+          "access_token": "Token de acesso",
+          "max_message_size": "Tamanho máximo da mensagem"
+        },
+        "data_description": {
+          "host": "Nome do host ou endereço IP da instância remota, sem http:// e sem caminho.",
+          "port": "Porta da instância remota: 8123 por padrão, 443 atrás de um proxy reverso ou de um túnel.",
+          "secure": "Usa https e wss. Ative quando o remoto for acessado por um proxy reverso ou um túnel.",
+          "verify_ssl": "Verifica o certificado do remoto. Desative apenas para um certificado autoassinado.",
+          "access_token": "Token de acesso de longa duração criado na instância remota (perfil do usuário → Segurança). Deixe vazio para manter o atual.",
+          "max_message_size": "Maior mensagem aceita do remoto, em bytes. Aumente se um remoto grande se desconectar logo após conectar."
+        }
+      }
+    },
+    "error": {
+      "api_problem": "Resposta ruim do servidor",
+      "cannot_connect": "Falha ao conectar ao servidor",
+      "invalid_auth": "Credenciais inválidas",
+      "unsupported_version": "Versão não suportada. Pelo menos a versão 0.111 é necessária.",
+      "unknown": "Ocorreu um erro desconhecido",
+      "missing_endpoint": "O Home Assistant Fleet não está carregado neste host: instale-o lá e adicione-o como nó remoto (Adicionar integração → Home Assistant Fleet → Configurar como nó remoto).",
+      "wrong_instance": "Outro Home Assistant responde neste endereço. Para retransmitir outra instância, adicione-a como uma nova instância remota."
+    },
+    "abort": {
+      "already_configured": "Já configurado",
+      "reauth_successful": "O novo token de acesso funciona. A conexão está sendo restabelecida.",
+      "reconfigure_successful": "Salvo. A conexão está sendo restabelecida.",
+      "configured_in_yaml": "Esta instância remota vem do configuration.yaml: altere-a lá e reinicie o Home Assistant ou chame a ação ha_fleet.reload.",
+      "not_supported": "Um nó remoto não tem nada para configurar."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções básicas (passo 1/4)",
+        "data": {
+          "entity_prefix": "Prefixo da entidade (opcional)",
+          "entity_friendly_name_prefix": "Prefixo da entidade nombre (opcional)",
+          "load_components": "Carregar componente (se não estiver carregado)",
+          "service_prefix": "Prefixo do serviço",
+          "services": "Serviços remotos",
+          "camera_interval": "Segundos entre imagens da câmera"
+        },
+        "data_description": {
+          "entity_prefix": "Adicionado antes dos IDs das entidades retransmitidas deste remoto, como garage_.",
+          "entity_friendly_name_prefix": "Adicionado antes dos nomes das entidades retransmitidas.",
+          "load_components": "Integrações a carregar nesta instância para que suas ações existam para as entidades retransmitidas.",
+          "service_prefix": "Adicionado antes das ações do remoto disponibilizadas aqui.",
+          "services": "Ações do remoto a disponibilizar nesta instância.",
+          "camera_interval": "Mínimo de segundos entre duas imagens de uma câmera pedidas ao remoto; até lá, a última imagem é mostrada de novo. Economiza dados em uma conexão tarifada (4G). Vazio: no máximo uma imagem por segundo na visualização ao vivo."
+        }
+      },
+      "domain_entity_filters": {
+        "title": "O que é retransmitido (etapa 2/4)",
+        "description": "Deixe Apenas vazio para retransmitir tudo. Nunca prevalece sobre Apenas. Nas listas de entidades, * substitui qualquer texto: sensor.*_battery.",
+        "sections": {
+          "include": {
+            "name": "Apenas",
+            "description": "Retransmitir apenas o que está listado aqui. Vazio: tudo.",
+            "data": {
+              "include_domains": "Domínios",
+              "include_labels": "Etiquetas",
+              "include_areas": "Áreas",
+              "include_entities": "Entidades e padrões"
+            },
+            "data_description": {
+              "include_domains": "Todas as entidades destes domínios, como light ou sensor.",
+              "include_labels": "Etiquetas do remoto, na entidade ou no seu dispositivo.",
+              "include_areas": "Áreas do remoto: a da entidade, senão a do seu dispositivo.",
+              "include_entities": "IDs de entidade, ou padrões com * e ?, como sensor.*_battery."
+            }
+          },
+          "exclude": {
+            "name": "Nunca",
+            "description": "Nunca retransmitir o que está listado aqui, mesmo que Apenas o liste.",
+            "data": {
+              "exclude_domains": "Domínios",
+              "exclude_labels": "Etiquetas",
+              "exclude_areas": "Áreas",
+              "exclude_entities": "Entidades e padrões"
+            },
+            "data_description": {
+              "exclude_domains": "Todas as entidades destes domínios, como light ou sensor.",
+              "exclude_labels": "Etiquetas do remoto, na entidade ou no seu dispositivo.",
+              "exclude_areas": "Áreas do remoto: a da entidade, senão a do seu dispositivo.",
+              "exclude_entities": "IDs de entidade, ou padrões com * e ?, como sensor.*_battery."
+            }
+          }
+        }
+      },
+      "general_filters": {
+        "title": "Filtros (etapa 3/4)",
+        "description": "Adicione um novo filtro especificando `ID da entidade`, um ou mais atributos de filtro e pressione `Enviar`. Remova os filtros existentes desmarcando-os em `Filtros`.\n\nDeixe `ID da entidade` vazio e pressione `Enviar` para não fazer mais alterações.",
+        "data": {
+          "filter": "Filtros",
+          "entity_id": "ID da entidade",
+          "unit_of_measurement": "Unidade de medida",
+          "above": "Acima de",
+          "below": "Abaixo de"
+        },
+        "data_description": {
+          "filter": "Desmarque um filtro para removê-lo.",
+          "entity_id": "Entidade à qual o novo filtro se aplica; * é permitido, como em sensor.*_temperature.",
+          "unit_of_measurement": "Aplicar o novo filtro apenas aos estados com esta unidade.",
+          "above": "Ignorar estados acima deste valor.",
+          "below": "Ignorar estados abaixo deste valor."
+        }
+      },
+      "events": {
+        "title": "Eventos inscritos (passo 4/4)",
+        "description": "Adicione um novo evento inscrito digitando seu nome em `Adicionar novo evento` e pressione `Enviar`. Remova os eventos existentes desmarcando-os em `Eventos`.\n\nDeixe `Adicionar novo evento` e pressione `Enviar` para não fazer mais alterações.",
+        "data": {
+          "subscribe_events": "Eventos",
+          "add_new_event": "Adicionar novo evento"
+        },
+        "data_description": {
+          "subscribe_events": "Desmarque um evento para parar de retransmiti-lo.",
+          "add_new_event": "Tipo de evento do remoto a disparar também nesta instância."
+        }
+      },
+      "bridge_sync": {
+        "title": "Bridge Sync & Proxy (step 5/5)",
+        "description": "Configure loop-free two-way sync, frontend JS asset syncing, one-way dashboard syncing, and default-deny WebSocket/HTTP proxy allowlists.",
+        "data": {
+          "exclude_remote_entities": "Exclude entities that originated from a remote peer",
+          "sync_assets": "Automatically sync frontend JS assets",
+          "sync_js_paths": "Additional frontend JS paths / patterns",
+          "ws_allowlist": "Allowlisted WebSocket commands / prefixes",
+          "http_allowlist": "Allowlisted HTTP route prefixes",
+          "sync_dashboards": "Dashboards to sync (url_path)",
+          "sync_pipelines": "Assist voice pipelines to sync (name)",
+          "sync_helpers": "Helpers to sync (entity_id or pattern)",
+          "pipeline_engine_map": "Pipeline engine ID mappings (master=slave)",
+          "sync_interval": "Periodic sync interval (minutes, 0 = startup/manual only)",
+          "master_control": "Master control enabled (allow remote provisioning & restart)"
+        },
+        "data_description": {
+          "exclude_remote_entities": "Prevents feedback loops in bidirectional Master <-> Slave setups by ignoring entities already tagged with remote_origin.",
+          "sync_assets": "Fetch Master's Lovelace JS resources and allowlisted integration JS files on connect, cache locally, and register them.",
+          "sync_js_paths": "Extra JS paths or patterns to sync from Master, e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js.",
+          "ws_allowlist": "WebSocket command prefixes or names to proxy to Master (default deny), e.g. markdown_library/*, audiobookshelf_ui/*.",
+          "http_allowlist": "HTTP route prefixes to proxy to Master (default deny), e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*.",
+          "sync_dashboards": "Explicit dashboard url_paths to sync one-way from Master, e.g. grandparents-kitchen.",
+          "sync_pipelines": "Explicit Assist voice pipeline names to sync one-way from Master, e.g. Grandparents Assistant.",
+          "sync_helpers": "Explicit input_boolean/input_number/input_text/input_select patterns to sync Master -> Slave (helpers referenced by synced dashboards are also auto-created).",
+          "pipeline_engine_map": "Optional Master=Slave engine ID mappings (e.g. tts.cloud_say=tts.piper).",
+          "sync_interval": "How often to re-sync assets, dashboards, and pipelines in the background. Set to 0 to sync only on connect and via service calls.",
+          "master_control": "Enable ONLY on Master -> Slave links. Allows remote Config Flows, HACS installs, remote restart, and Master LLM/MCP site management tools."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "Cada entidade deve ser um ID de entidade, como sensor.temperature, ou um padrão, como sensor.*_battery."
+    },
+    "abort": {
+      "not_supported": "Nenhuma opção de configuração é suportada para um nó remoto",
+      "not_loaded": "O remoto precisa estar carregado para ser configurado: ative-o ou corrija primeiro a conexão"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "connection": {
+        "name": "Conexão",
+        "state": {
+          "initializing": "Inicializando",
+          "disconnected": "Desconectado",
+          "connecting": "Conectando",
+          "connected": "Conectado",
+          "reconnecting": "Reconectando",
+          "auth_invalid": "Token de acesso inválido",
+          "auth_required": "Autentificação requerida"
+        }
+      },
+      "data_received": {
+        "name": "Dados recebidos"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
+    },
+    "binary_sensor": {
+      "connection_watchdog": {
+        "name": "Connection watchdog"
+      }
+    }
+  },
+  "selector": {
+    "instance_type": {
+      "options": {
+        "remote": "Configurar como nó remoto",
+        "main": "Adicionar um nó remoto"
+      }
+    }
+  },
+  "issues": {
+    "remote_issue": {
+      "title": "{remote}: {title}",
+      "description": "{description}\n\nEste reparo é de {remote}. Corrija-o lá: [Configurações → Reparos]({url})."
+    },
+    "remote_fixable_issue": {
+      "title": "{remote}: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{remote}: {title}",
+            "description": "{description}\n\nEnviar executa este reparo em {remote}. Se for uma reinicialização, {remote} reinicia agora."
+          }
+        },
+        "abort": {
+          "fix_on_remote": "Não corrigido daqui: o reparo pede respostas, o token de acesso não é de um administrador ou {remote} não respondeu. Corrija-o lá: [Configurações → Reparos]({url})."
+        }
+      }
+    }
+  }
+}

@@ -19,9 +19,9 @@ except ImportError:
     from pytest_homeassistant_custom_component.common import (MockConfigEntry, async_fire_time_changed,
                                                               async_mock_service)
 
-from custom_components.remote_homeassistant import describe_error
-from custom_components.remote_homeassistant.const import DOMAIN, REMOTE_ID
-from custom_components.remote_homeassistant.diagnostics import (
+from custom_components.ha_fleet import describe_error
+from custom_components.ha_fleet.const import DOMAIN, REMOTE_ID
+from custom_components.ha_fleet.diagnostics import (
     async_get_config_entry_diagnostics,
     host_kind,
 )
@@ -37,7 +37,7 @@ def _leaks(text):
 
 
 def _our_logs(caplog):
-    records = [r for r in caplog.records if r.name.startswith("custom_components.remote_homeassistant")]
+    records = [r for r in caplog.records if r.name.startswith("custom_components.ha_fleet")]
     return "\n".join(logging.Formatter().format(r) for r in records)
 
 
@@ -197,7 +197,7 @@ async def test_remote_node_diagnostics(hass):
 
 async def test_logs_hold_no_address_token_location_or_code(hass, remote, config_entry, caplog):
     """Users paste their logs in public issues, often with debug logging on."""
-    caplog.set_level(logging.DEBUG, logger="custom_components.remote_homeassistant")
+    caplog.set_level(logging.DEBUG, logger="custom_components.ha_fleet")
     remote.states["person.anna"] = {"state": "home", "attributes": {"latitude": 48.85661, "longitude": 2.35222}}
     remote.states["alarm_control_panel.house"] = {"state": "armed_away", "attributes": {}}
     remote.states["binary_sensor.192_168_1_10"] = {"state": "on", "attributes": {}}  # a ping entity
@@ -231,7 +231,7 @@ async def test_debug_logging_turned_on_while_connected(hass, remote, config_entr
     await setup_entry(hass, config_entry)
     await wait_for(lambda: state_of(hass, "switch.garage_pump") == "on")
 
-    caplog.set_level(logging.DEBUG, logger="custom_components.remote_homeassistant")
+    caplog.set_level(logging.DEBUG, logger="custom_components.ha_fleet")
     await remote.set_state("switch.pump", "off")
     await wait_for(lambda: state_of(hass, "switch.garage_pump") == "off")
     assert "received event states +0 switch.pump" in _our_logs(caplog)

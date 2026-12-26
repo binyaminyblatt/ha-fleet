@@ -1,0 +1,259 @@
+{
+  "config": {
+    "flow_title": "Remote: {name}",
+    "step": {
+      "user": {
+        "title": "Installationstyp wählen",
+        "description": "Der Remote Node ist die Instanz, von der die Daten gesammelt werden"
+      },
+      "connection_details": {
+        "title": "Verbindungsdetails",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Sicher",
+          "verify_ssl": "SSL verifizieren",
+          "access_token": "Verbindungstoken",
+          "max_message_size": "Maximale Nachrichtengröße"
+        },
+        "data_description": {
+          "host": "Hostname oder IP-Adresse der Gegenstelle, ohne http:// und ohne Pfad.",
+          "port": "Port der Gegenstelle: standardmäßig 8123, 443 hinter einem Reverse-Proxy oder Tunnel.",
+          "secure": "Verwendet https und wss. Einschalten, wenn die Gegenstelle über einen Reverse-Proxy oder Tunnel erreicht wird.",
+          "verify_ssl": "Prüft das Zertifikat der Gegenstelle. Nur bei einem selbstsignierten Zertifikat ausschalten.",
+          "access_token": "Langlebiges Zugangstoken, das auf der Gegenstelle erstellt wurde (Benutzerprofil → Sicherheit).",
+          "max_message_size": "Größte von der Gegenstelle akzeptierte Nachricht, in Bytes. Erhöhen, wenn eine große Gegenstelle direkt nach dem Verbinden getrennt wird."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neues Zugriffstoken für {name}",
+        "description": "{name} lehnt das Zugriffstoken dieser Verbindung ab. Erstelle auf dieser Instanz ein langlebiges Zugriffstoken (Benutzerprofil → Sicherheit) und füge es hier ein. Sonst ändert sich nichts: Entitäten und Optionen bleiben erhalten.",
+        "data": {
+          "access_token": "Verbindungstoken"
+        },
+        "data_description": {
+          "access_token": "Langlebiges Zugangstoken, das auf der Gegenstelle erstellt wurde (Benutzerprofil → Sicherheit)."
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung zu {name}",
+        "description": "Ändere, wie diese Instanz {name} erreicht. Es muss dasselbe Home Assistant sein: Entitäten und Optionen bleiben erhalten.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Sicher",
+          "verify_ssl": "SSL verifizieren",
+          "access_token": "Verbindungstoken",
+          "max_message_size": "Maximale Nachrichtengröße"
+        },
+        "data_description": {
+          "host": "Hostname oder IP-Adresse der Gegenstelle, ohne http:// und ohne Pfad.",
+          "port": "Port der Gegenstelle: standardmäßig 8123, 443 hinter einem Reverse-Proxy oder Tunnel.",
+          "secure": "Verwendet https und wss. Einschalten, wenn die Gegenstelle über einen Reverse-Proxy oder Tunnel erreicht wird.",
+          "verify_ssl": "Prüft das Zertifikat der Gegenstelle. Nur bei einem selbstsignierten Zertifikat ausschalten.",
+          "access_token": "Langlebiges Zugangstoken, das auf der Gegenstelle erstellt wurde (Benutzerprofil → Sicherheit). Leer lassen, um das aktuelle zu behalten.",
+          "max_message_size": "Größte von der Gegenstelle akzeptierte Nachricht, in Bytes. Erhöhen, wenn eine große Gegenstelle direkt nach dem Verbinden getrennt wird."
+        }
+      }
+    },
+    "error": {
+      "api_problem": "Unbekannte Antwort vom Server",
+      "cannot_connect": "Verbindung zum Server fehlgeschlagen",
+      "invalid_auth": "Ungültige Anmeldeinformationen",
+      "unsupported_version": "Version nicht unterstützt. Mindestens Version 0.111 benötigt.",
+      "unknown": "Ein unbekannter Fehler trat auf",
+      "missing_endpoint": "Home Assistant Fleet ist auf diesem Host nicht geladen: Installieren Sie es dort und fügen Sie es als Remote Node hinzu (Integration hinzufügen → Home Assistant Fleet → Als Remote Node einrichten).",
+      "wrong_instance": "Unter dieser Adresse antwortet ein anderes Home Assistant. Um eine andere Instanz weiterzuleiten, füge sie als neue entfernte Instanz hinzu."
+    },
+    "abort": {
+      "already_configured": "Bereits konfiguriert",
+      "reauth_successful": "Das neue Zugriffstoken funktioniert. Die Verbindung wird neu aufgebaut.",
+      "reconfigure_successful": "Gespeichert. Die Verbindung wird neu aufgebaut.",
+      "configured_in_yaml": "Diese entfernte Instanz stammt aus der configuration.yaml: Ändere sie dort und starte Home Assistant neu oder rufe die Aktion ha_fleet.reload auf.",
+      "not_supported": "Ein entfernter Knoten hat nichts zu konfigurieren."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Basis-Einstellungen (Schritt 1/4)",
+        "data": {
+          "entity_prefix": "Entitätspräfix (optional)",
+          "entity_friendly_name_prefix": "Entitätsname präfix (optional)",
+          "load_components": "Komponente laden (wenn nicht geladen)",
+          "service_prefix": "Servicepräfix",
+          "services": "Remote Services",
+          "camera_interval": "Sekunden zwischen Kamerabildern"
+        },
+        "data_description": {
+          "entity_prefix": "Wird den Entitäts-IDs vorangestellt, die von dieser Gegenstelle weitergegeben werden, z. B. garage_.",
+          "entity_friendly_name_prefix": "Wird den Namen der weitergegebenen Entitäten vorangestellt.",
+          "load_components": "Integrationen, die auf dieser Instanz geladen werden, damit ihre Aktionen für die weitergegebenen Entitäten existieren.",
+          "service_prefix": "Wird den hier bereitgestellten Aktionen der Gegenstelle vorangestellt.",
+          "services": "Aktionen der Gegenstelle, die auf dieser Instanz bereitgestellt werden.",
+          "camera_interval": "Mindestabstand in Sekunden zwischen zwei Bildern einer Kamera, die beim Remote abgefragt werden; bis dahin wird das letzte Bild erneut gezeigt. Spart Daten bei einer Verbindung mit Volumentarif (4G). Leer: höchstens ein Bild pro Sekunde in der Live-Ansicht."
+        }
+      },
+      "domain_entity_filters": {
+        "title": "Was weitergegeben wird (Schritt 2/4)",
+        "description": "Nur leer lassen, um alles weiterzugeben. Nie hat Vorrang vor Nur. In den Entitätslisten steht * für beliebigen Text: sensor.*_battery.",
+        "sections": {
+          "include": {
+            "name": "Nur",
+            "description": "Nur weitergeben, was hier aufgeführt ist. Leer: alles.",
+            "data": {
+              "include_domains": "Domains",
+              "include_labels": "Labels",
+              "include_areas": "Bereiche",
+              "include_entities": "Entitäten und Muster"
+            },
+            "data_description": {
+              "include_domains": "Alle Entitäten dieser Domains, z. B. light oder sensor.",
+              "include_labels": "Labels der Gegenstelle, an der Entität oder an ihrem Gerät.",
+              "include_areas": "Bereiche der Gegenstelle: der der Entität, sonst der ihres Geräts.",
+              "include_entities": "Entitäts-IDs oder Muster mit * und ?, z. B. sensor.*_battery."
+            }
+          },
+          "exclude": {
+            "name": "Nie",
+            "description": "Nie weitergeben, was hier aufgeführt ist, auch wenn Nur es aufführt.",
+            "data": {
+              "exclude_domains": "Domains",
+              "exclude_labels": "Labels",
+              "exclude_areas": "Bereiche",
+              "exclude_entities": "Entitäten und Muster"
+            },
+            "data_description": {
+              "exclude_domains": "Alle Entitäten dieser Domains, z. B. light oder sensor.",
+              "exclude_labels": "Labels der Gegenstelle, an der Entität oder an ihrem Gerät.",
+              "exclude_areas": "Bereiche der Gegenstelle: der der Entität, sonst der ihres Geräts.",
+              "exclude_entities": "Entitäts-IDs oder Muster mit * und ?, z. B. sensor.*_battery."
+            }
+          }
+        }
+      },
+      "general_filters": {
+        "title": "Filter (Schritt 3/4)",
+        "description": "Fügen Sie einen neuen Filter hinzu, indem Sie die „Entitäts-ID“, ein oder mehrere Filterattribute angeben und auf „Absenden“ klicken. Entfernen Sie vorhandene Filter, indem Sie sie unter „Filter“ deaktivieren.\n\nLassen Sie „Entitäts-ID“ leer und klicken Sie auf „Absenden“, um keine weiteren Änderungen vorzunehmen.",
+        "data": {
+          "filter": "Filter",
+          "entity_id": "Entitäts-ID",
+          "unit_of_measurement": "Maßeinheit",
+          "above": "Über",
+          "below": "Unter"
+        },
+        "data_description": {
+          "filter": "Filter deaktivieren, um ihn zu entfernen.",
+          "entity_id": "Entität, auf die der neue Filter angewendet wird; * ist erlaubt, wie in sensor.*_temperature.",
+          "unit_of_measurement": "Den neuen Filter nur auf Zustände mit dieser Einheit anwenden.",
+          "above": "Zustände über diesem Wert ignorieren.",
+          "below": "Zustände unter diesem Wert ignorieren."
+        }
+      },
+      "events": {
+        "title": "Abonnierte Events (Schritt 4/4)",
+        "description": "Fügen Sie neue abonnierte Events hinzu, indem Sie ihren Namen in „Neue Events hinzufügen“ eingeben und auf „Absenden“ klicken. Deaktivieren Sie vorhandene Events, indem Sie sie unter „Events“ entfernen.\n\nLassen Sie „Neue Events hinzufügen“ leer und klicken Sie auf „Absenden“, um keine weiteren Änderungen vorzunehmen.",
+        "data": {
+          "subscribe_events": "Events",
+          "add_new_event": "Neue Events hinzufügen"
+        },
+        "data_description": {
+          "subscribe_events": "Event deaktivieren, um es nicht mehr weiterzugeben.",
+          "add_new_event": "Eventtyp der Gegenstelle, der auch auf dieser Instanz ausgelöst wird."
+        }
+      },
+      "bridge_sync": {
+        "title": "Bridge Sync & Proxy (step 5/5)",
+        "description": "Configure loop-free two-way sync, frontend JS asset syncing, one-way dashboard syncing, and default-deny WebSocket/HTTP proxy allowlists.",
+        "data": {
+          "exclude_remote_entities": "Exclude entities that originated from a remote peer",
+          "sync_assets": "Automatically sync frontend JS assets",
+          "sync_js_paths": "Additional frontend JS paths / patterns",
+          "ws_allowlist": "Allowlisted WebSocket commands / prefixes",
+          "http_allowlist": "Allowlisted HTTP route prefixes",
+          "sync_dashboards": "Dashboards to sync (url_path)",
+          "sync_pipelines": "Assist voice pipelines to sync (name)",
+          "sync_helpers": "Helpers to sync (entity_id or pattern)",
+          "pipeline_engine_map": "Pipeline engine ID mappings (master=slave)",
+          "sync_interval": "Periodic sync interval (minutes, 0 = startup/manual only)",
+          "master_control": "Master control enabled (allow remote provisioning & restart)"
+        },
+        "data_description": {
+          "exclude_remote_entities": "Prevents feedback loops in bidirectional Master <-> Slave setups by ignoring entities already tagged with remote_origin.",
+          "sync_assets": "Fetch Master's Lovelace JS resources and allowlisted integration JS files on connect, cache locally, and register them.",
+          "sync_js_paths": "Extra JS paths or patterns to sync from Master, e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js.",
+          "ws_allowlist": "WebSocket command prefixes or names to proxy to Master (default deny), e.g. markdown_library/*, audiobookshelf_ui/*.",
+          "http_allowlist": "HTTP route prefixes to proxy to Master (default deny), e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*.",
+          "sync_dashboards": "Explicit dashboard url_paths to sync one-way from Master, e.g. grandparents-kitchen.",
+          "sync_pipelines": "Explicit Assist voice pipeline names to sync one-way from Master, e.g. Grandparents Assistant.",
+          "sync_helpers": "Explicit input_boolean/input_number/input_text/input_select patterns to sync Master -> Slave (helpers referenced by synced dashboards are also auto-created).",
+          "pipeline_engine_map": "Optional Master=Slave engine ID mappings (e.g. tts.cloud_say=tts.piper).",
+          "sync_interval": "How often to re-sync assets, dashboards, and pipelines in the background. Set to 0 to sync only on connect and via service calls.",
+          "master_control": "Enable ONLY on Master -> Slave links. Allows remote Config Flows, HACS installs, remote restart, and Master LLM/MCP site management tools."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "Jede Entität muss eine Entitäts-ID wie sensor.temperature oder ein Muster wie sensor.*_battery sein."
+    },
+    "abort": {
+      "not_supported": "Für einen Remote Node werden keine Konfigurationsoptionen unterstützt",
+      "not_loaded": "Die Gegenstelle muss geladen sein, um konfiguriert zu werden: aktivieren Sie sie oder beheben Sie zuerst ihre Verbindung"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "connection": {
+        "name": "Verbindung",
+        "state": {
+          "initializing": "Wird initialisiert",
+          "disconnected": "Getrennt",
+          "connecting": "Verbindet",
+          "connected": "Verbunden",
+          "reconnecting": "Wiederverbinden",
+          "auth_invalid": "Ungültiger Zugangstoken",
+          "auth_required": "Authentifizierung erforderlich"
+        }
+      },
+      "data_received": {
+        "name": "Empfangene Daten"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
+    },
+    "binary_sensor": {
+      "connection_watchdog": {
+        "name": "Connection watchdog"
+      }
+    }
+  },
+  "selector": {
+    "instance_type": {
+      "options": {
+        "remote": "Als Remote Node einrichten",
+        "main": "Remote Node hinzufügen"
+      }
+    }
+  },
+  "issues": {
+    "remote_issue": {
+      "title": "{remote}: {title}",
+      "description": "{description}\n\nDiese Reparatur betrifft {remote}. Behebe sie dort: [Einstellungen → Reparaturen]({url})."
+    },
+    "remote_fixable_issue": {
+      "title": "{remote}: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{remote}: {title}",
+            "description": "{description}\n\nAbsenden führt diese Reparatur auf {remote} aus. Bei einem Neustart startet {remote} jetzt neu."
+          }
+        },
+        "abort": {
+          "fix_on_remote": "Nicht von hier behoben: Die Reparatur braucht Antworten, das Zugriffstoken gehört keinem Administrator, oder {remote} hat nicht geantwortet. Behebe sie dort: [Einstellungen → Reparaturen]({url})."
+        }
+      }
+    }
+  }
+}

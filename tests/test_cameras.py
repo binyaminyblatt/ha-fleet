@@ -23,11 +23,11 @@ try:
 except ImportError:
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.remote_homeassistant import connection as link_module
-from custom_components.remote_homeassistant import DATA_CUSTOMIZE
-from custom_components.remote_homeassistant.camera import RemoteCamera
-from custom_components.remote_homeassistant.const import DOMAIN
-from custom_components.remote_homeassistant.diagnostics import async_get_config_entry_diagnostics
+from custom_components.ha_fleet import connection as link_module
+from custom_components.ha_fleet import DATA_CUSTOMIZE
+from custom_components.ha_fleet.camera import RemoteCamera
+from custom_components.ha_fleet.const import DOMAIN
+from custom_components.ha_fleet.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import REMOTE_UUID, connection_state, setup_entry, state_of, wait_for
 
@@ -179,7 +179,7 @@ async def test_snapshot_stays_local_and_controls_reach_the_remote(hass, remote, 
 
 async def test_camera_control_refused_by_the_remote(hass, remote, config_entry, caplog):
     await _connected(hass, remote, config_entry)
-    caplog.set_level(logging.DEBUG, logger="custom_components.remote_homeassistant")
+    caplog.set_level(logging.DEBUG, logger="custom_components.ha_fleet")
     remote.refuse_calls = "Camera is locked by its privacy shutter"
     with pytest.raises(HomeAssistantError, match="privacy shutter"):
         await hass.services.async_call("camera", "turn_off", {"entity_id": "camera.garage_porch"}, blocking=True)

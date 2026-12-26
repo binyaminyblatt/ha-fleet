@@ -5,7 +5,7 @@ import pytest
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 
-from custom_components.remote_homeassistant.const import DOMAIN
+from custom_components.ha_fleet.const import DOMAIN
 
 from .conftest import connection_state, setup_entry, wait_for
 

@@ -1,5 +1,5 @@
 {
-  "name": "Remote Home-Assistant",
+  "name": "Home Assistant Fleet",
   "render_readme": true,
   "homeassistant": "2024.12.0"
 }

@@ -1,0 +1,498 @@
+"""Tests for the Home Assistant Fleet extensions."""
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from aiohttp.test_utils import make_mocked_request
+import pytest
+
+from custom_components.ha_fleet.allowlist import (
+    has_wildcard,
+    matches_allowlist,
+    normalize_allowlist,
+)
+from custom_components.ha_fleet.asset_sync import (
+    AssetSyncManager,
+    _sanitize_url_path,
+)
+from custom_components.ha_fleet.const import (
+    ATTR_REMOTE_ORIGIN,
+    CONF_EXCLUDE_REMOTE_ENTITIES,
+    CONF_HTTP_ALLOWLIST,
+    CONF_MASTER_CONTROL,
+    CONF_PIPELINE_ENGINE_MAP,
+    CONF_SYNC_ASSETS,
+    CONF_SYNC_DASHBOARDS,
+    CONF_SYNC_HELPERS,
+    CONF_SYNC_JS_PATHS,
+    CONF_SYNC_PIPELINES,
+    CONF_WS_ALLOWLIST,
+    DOMAIN,
+    SERVICE_PROVISION_SITE,
+    SERVICE_REMOTE_CONFIG_FLOW,
+    SERVICE_REMOTE_HACS_ADD_REPO,
+    SERVICE_REMOTE_HACS_INSTALL,
+    SERVICE_REMOTE_RESTART,
+    SERVICE_ROLLBACK_SYNC,
+    SERVICE_SYNC_ALL,
+    SERVICE_SYNC_ASSETS,
+    SERVICE_SYNC_DASHBOARDS,
+    SERVICE_SYNC_HELPERS,
+    SERVICE_SYNC_PIPELINES,
+)
+from custom_components.ha_fleet.dashboard_sync import DashboardSyncManager
+from custom_components.ha_fleet.helper_sync import HelperSyncManager, extract_helper_refs
+from custom_components.ha_fleet.llm_api import _master_entries, _resolve_site
+from custom_components.ha_fleet.pipeline_sync import PipelineSyncManager, parse_engine_map
+from custom_components.ha_fleet.proxy_forwarder import (
+    ProxyForwarder,
+    RemoteHttpProxyView,
+    WS_LIST_COMMANDS,
+)
+from custom_components.ha_fleet.remote_provisioning import (
+    async_provision_site,
+    async_remote_config_flow,
+    async_remote_hacs_add_repo,
+    async_remote_hacs_install,
+    async_remote_restart,
+)
+from homeassistant.exceptions import HomeAssistantError
+
+from .conftest import connection_state, setup_entry, state_of, wait_for
+
+
+def test_allowlist_normalize_and_match():
+    """Allowlist matching is default-deny and supports exact and glob patterns."""
+    assert normalize_allowlist(None) == []
+    assert normalize_allowlist(" a/* , b/c , a/* ") == ["a/*", "b/c"]
+    assert has_wildcard("markdown_library/*") is True
+    assert has_wildcard("markdown_library/search") is False
+
+    patterns = ["markdown_library/*", "audiobookshelf_ui/status"]
+    assert matches_allowlist("markdown_library/search", patterns) is True
+    assert matches_allowlist("audiobookshelf_ui/status", patterns) is True
+    assert matches_allowlist("audiobookshelf_ui/other", patterns) is False
+    assert matches_allowlist("light/turn_on", patterns) is False
+    assert matches_allowlist("anything", []) is False
+
+
+def test_sanitize_url_path():
+    """Asset URL sanitization blocks traversal, external schemes, and non-asset files."""
+    assert _sanitize_url_path("/local/bubby-lockdown.js") == (
+        "/local/bubby-lockdown.js",
+        "/local/bubby-lockdown.js",
+    )
+    assert _sanitize_url_path("/hacsfiles/card/card.js?hacstag=123") == (
+        "/hacsfiles/card/card.js?hacstag=123",
+        "/hacsfiles/card/card.js",
+    )
+    assert _sanitize_url_path("https://evil.com/x.js") is None
+    assert _sanitize_url_path("/local/../secrets.yaml") is None
+    assert _sanitize_url_path("/local/secrets.yaml") is None
+    assert _sanitize_url_path("relative/path.js") is None
+
+
+async def test_loop_free_origin_tracking(hass, remote, config_entry):
+    """Entities with local UUID origin or remote_origin are not re-imported."""
+    remote.states["sensor.master_temp"] = {"state": "22", "attributes": {"unit_of_measurement": "C"}}
+    remote.states["sensor.looped_back"] = {
+        "state": "1",
+        "attributes": {ATTR_REMOTE_ORIGIN: "other-instance-uuid"},
+    }
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        config_entry,
+        options={**config_entry.options, CONF_EXCLUDE_REMOTE_ENTITIES: True},
+    )
+    await setup_entry(hass, config_entry)
+    await wait_for(lambda: connection_state(hass) == "connected")
+
+    # Master's own entity is relayed and tagged with remote's unique_id
+    relayed = hass.states.get("sensor.garage_master_temp")
+    assert relayed is not None
+    assert relayed.state == "22"
+    assert relayed.attributes.get(ATTR_REMOTE_ORIGIN) == config_entry.unique_id
+
+    # Entity already carrying remote_origin is excluded to prevent feedback loops
+    assert hass.states.get("sensor.garage_looped_back") is None
+
+
+async def test_asset_sync_fetches_caches_and_registers(hass, tmp_path):
+    """AssetSyncManager fetches Lovelace resources and explicit JS paths, caches, and registers them."""
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "www").mkdir()
+
+    fake_resources = MagicMock()
+    fake_resources.async_items = MagicMock(return_value=[])
+    fake_resources.async_create_item = AsyncMock()
+    hass.data["lovelace"] = SimpleNamespace(resources=fake_resources)
+
+    entry = SimpleNamespace(
+        entry_id="entry123",
+        options={
+            CONF_SYNC_ASSETS: True,
+            CONF_SYNC_JS_PATHS: ["/local/bubby-lockdown.js", "/markdown_library/markdown-library-card.js"],
+        },
+    )
+
+    async def fake_call(cmd, **_kwargs):
+        if cmd == "lovelace/resources":
+            return {
+                "success": True,
+                "result": [{"url": "/hacsfiles/kiosk-mode/kiosk-mode.js?hacstag=1", "type": "module"}],
+            }
+        return {"success": False}
+
+    async def fake_fetch(url):
+        return f"// content for {url}".encode(), "application/javascript"
+
+    remote = SimpleNamespace(log_name="remote test", call=fake_call, async_fetch=fake_fetch)
+    hass.http = MagicMock()
+    hass.http.async_register_static_paths = AsyncMock()
+
+    with patch(
+        "homeassistant.components.frontend.add_extra_js_url",
+        create=True,
+    ) as mock_extra_js:
+        mgr = AssetSyncManager(hass, entry, remote)
+        result = await mgr.async_sync()
+
+    assert "/hacsfiles/kiosk-mode/kiosk-mode.js" in result["synced"]
+    assert "/local/bubby-lockdown.js" in result["synced"]
+    assert "/markdown_library/markdown-library-card.js" in result["synced"]
+    assert result["failed"] == []
+
+    assert (tmp_path / "www" / "bubby-lockdown.js").read_text() == "// content for /local/bubby-lockdown.js"
+    fake_resources.async_create_item.assert_awaited_once_with(
+        {"res_type": "module", "url": "/hacsfiles/kiosk-mode/kiosk-mode.js"}
+    )
+    assert mock_extra_js.call_count == 2
+
+
+async def test_dashboard_sync_allowlist_and_create(hass):
+    """DashboardSyncManager only syncs allowlisted url_paths and creates missing dashboards."""
+    dashboards: dict[str, MagicMock] = {}
+    hass.data["lovelace"] = SimpleNamespace(dashboards=dashboards)
+
+    async def fake_create_handler(_hass, conn, msg):
+        dash = MagicMock()
+        dash.async_save = AsyncMock()
+        dashboards[msg["url_path"]] = dash
+        conn.send_result(msg["id"], {"id": msg["url_path"], **msg})
+
+    hass.data["websocket_api"] = {"lovelace/dashboards/create": (fake_create_handler, None)}
+
+    entry = SimpleNamespace(options={CONF_SYNC_DASHBOARDS: ["grandparents-kitchen"]})
+
+    async def fake_call(cmd, **kwargs):
+        if cmd == "lovelace/dashboards/list":
+            return {
+                "success": True,
+                "result": [
+                    {
+                        "url_path": "grandparents-kitchen",
+                        "title": "Kitchen",
+                        "icon": "mdi:silverware",
+                        "require_admin": False,
+                        "show_in_sidebar": True,
+                    },
+                    {"url_path": "admin-only", "title": "Admin"},
+                ],
+            }
+        if cmd == "lovelace/config":
+            assert kwargs["url_path"] == "grandparents-kitchen"
+            return {"success": True, "result": {"views": [{"title": "Zmanim", "cards": []}]}}
+        return {"success": False}
+
+    remote = SimpleNamespace(log_name="remote test", call=fake_call)
+    mgr = DashboardSyncManager(hass, entry, remote)
+    result = await mgr.async_sync()
+
+    assert result["synced"] == ["grandparents-kitchen"]
+    assert result["failed"] == []
+    assert result["dry_run"] is False
+    assert "admin-only" not in dashboards
+    dashboards["grandparents-kitchen"].async_save.assert_awaited_once_with(
+        {"views": [{"title": "Zmanim", "cards": []}]}
+    )
+
+
+async def test_proxy_forwarder_ws_and_http_default_deny(hass):
+    """ProxyForwarder registers only allowlisted WS commands and HTTP view denies unlisted paths."""
+    entry = SimpleNamespace(
+        entry_id="entry_proxy",
+        options={
+            CONF_WS_ALLOWLIST: ["markdown_library/*", "audiobookshelf_ui/*"],
+            CONF_HTTP_ALLOWLIST: ["/api/markdown_library/*"],
+        },
+    )
+
+    async def fake_call(cmd, **_kwargs):
+        if cmd == WS_LIST_COMMANDS:
+            return {
+                "success": True,
+                "result": [
+                    "markdown_library/search",
+                    "audiobookshelf_ui/books",
+                    "light/turn_on",
+                    "config/auth/list",
+                ],
+            }
+        return {"success": True, "result": {}}
+
+    remote = SimpleNamespace(log_name="remote test", call=fake_call)
+    hass.data.setdefault("websocket_api", {})
+    forwarder = ProxyForwarder(hass, entry, remote)
+
+    with patch("homeassistant.components.websocket_api.async_register_command") as mock_reg:
+        await forwarder.setup_ws()
+
+    registered_cmds = [call.args[1].__dict__ for call in mock_reg.call_args_list]
+    assert len(registered_cmds) == 2
+
+    # HTTP default deny check
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_get_entry = MagicMock(return_value=entry)
+    entry.runtime_data = remote
+    view = RemoteHttpProxyView("/api/markdown_library/{path:.*}", "api:ha_fleet:proxy:0", "entry_proxy")
+    req = make_mocked_request("GET", "/api/states/light.kitchen", app={"hass": hass})
+    resp = await view.get(req)
+    assert resp.status == 403
+
+
+async def test_sync_services_registered(hass, remote, config_entry):
+    """Bridge sync and Master-only provisioning services are registered on DOMAIN."""
+    config_entry.add_to_hass(hass)
+    await setup_entry(hass, config_entry)
+    await wait_for(lambda: connection_state(hass) == "connected")
+
+    for svc in (
+        SERVICE_SYNC_ASSETS,
+        SERVICE_SYNC_DASHBOARDS,
+        SERVICE_SYNC_PIPELINES,
+        SERVICE_SYNC_HELPERS,
+        SERVICE_SYNC_ALL,
+        SERVICE_ROLLBACK_SYNC,
+        SERVICE_REMOTE_CONFIG_FLOW,
+        SERVICE_REMOTE_HACS_ADD_REPO,
+        SERVICE_REMOTE_HACS_INSTALL,
+        SERVICE_REMOTE_RESTART,
+        SERVICE_PROVISION_SITE,
+    ):
+        assert hass.services.has_service(DOMAIN, svc)
+
+    last_sync = hass.states.get("sensor.garage_last_sync")
+    assert last_sync is not None
+    assert last_sync.attributes.get("status") == "idle"
+
+    # Local time sensor and connection watchdog binary sensor are created
+    time_state = hass.states.get("sensor.ha_fleet_local_time")
+    assert time_state is not None
+    assert "time_zone" in time_state.attributes
+    assert "utc_offset" in time_state.attributes
+    assert "iso_timestamp" in time_state.attributes
+
+    watchdog = hass.states.get("binary_sensor.garage_connection_watchdog")
+    assert watchdog is not None
+    assert watchdog.state == "on"
+
+
+async def test_pipeline_sync_allowlist_and_engine_map(hass):
+    """PipelineSyncManager syncs only allowlisted pipelines and maps engine IDs."""
+    assert parse_engine_map(["tts.cloud=tts.piper", "bad_entry"]) == {"tts.cloud": "tts.piper"}
+
+    calls: list[dict] = []
+
+    async def fake_local_list(_hass, conn, msg):
+        conn.send_result(msg["id"], {"pipelines": [{"id": "p1", "name": "Grandparents Assistant"}]})
+
+    async def fake_local_update(_hass, conn, msg):
+        calls.append(msg)
+        conn.send_result(msg["id"], msg)
+
+    hass.data["websocket_api"] = {
+        "assist_pipeline/pipeline/list": (fake_local_list, None),
+        "assist_pipeline/pipeline/update": (fake_local_update, None),
+    }
+
+    entry = SimpleNamespace(
+        entry_id="pipe_entry",
+        options={
+            CONF_SYNC_PIPELINES: ["Grandparents Assistant"],
+            CONF_PIPELINE_ENGINE_MAP: {"tts.cloud": "tts.piper"},
+        },
+    )
+
+    async def fake_remote_call(cmd, **_kwargs):
+        assert cmd == "assist_pipeline/pipeline/list"
+        return {
+            "success": True,
+            "result": {
+                "pipelines": [
+                    {
+                        "id": "r1",
+                        "name": "Grandparents Assistant",
+                        "language": "en",
+                        "conversation_engine": "conversation.google",
+                        "tts_engine": "tts.cloud",
+                        "prefer_local_intents": False,
+                    },
+                    {"id": "r2", "name": "Home Private", "language": "en"},
+                ]
+            },
+        }
+
+    mgr = PipelineSyncManager(hass, entry, SimpleNamespace(log_name="remote test", call=fake_remote_call))
+    result = await mgr.async_sync()
+
+    assert result["synced"] == ["Grandparents Assistant"]
+    assert result["failed"] == []
+    assert len(result["snapshots"]) == 1
+    assert len(calls) == 1
+    assert calls[0]["pipeline_id"] == "p1"
+    assert calls[0]["tts_engine"] == "tts.piper"
+    assert calls[0]["prefer_local_intents"] is False
+
+
+async def test_master_only_provisioning_security_and_calls(hass):
+    """Remote provisioning & restart are blocked unless master_control=True."""
+    slave_entry = SimpleNamespace(entry_id="slave1", title="Master", options={CONF_MASTER_CONTROL: False})
+    remote = SimpleNamespace(log_name="remote test", _api=AsyncMock(return_value={"flow_id": "f1"}), call=AsyncMock(return_value={"success": True}))
+
+    with pytest.raises(HomeAssistantError):
+        await async_remote_config_flow(slave_entry, remote, action="start", handler="jewish_calendar")
+    with pytest.raises(HomeAssistantError):
+        await async_remote_hacs_add_repo(slave_entry, remote, repository="owner/repo")
+    with pytest.raises(HomeAssistantError):
+        await async_remote_hacs_install(slave_entry, remote, repository="123")
+    with pytest.raises(HomeAssistantError):
+        await async_remote_restart(slave_entry, remote)
+
+    master_entry = SimpleNamespace(entry_id="master1", title="Grandparents", options={CONF_MASTER_CONTROL: True})
+    flow_res = await async_remote_config_flow(master_entry, remote, action="start", handler="jewish_calendar")
+    assert flow_res == {"flow_id": "f1"}
+    remote._api.assert_awaited_once_with("post", "/api/config/config_entries/flow", {"handler": "jewish_calendar"})
+
+    await async_remote_hacs_add_repo(master_entry, remote, repository="owner/repo", category="integration")
+    await async_remote_hacs_install(master_entry, remote, repository="99", version="1.0.0")
+    restart_res = await async_remote_restart(master_entry, remote)
+    assert restart_res["restarted"] is True
+
+
+async def test_llm_api_master_only_filtering(hass, remote, config_entry):
+    """Master-only LLM API only exposes sites with master_control=True."""
+    config_entry.add_to_hass(hass)
+    await setup_entry(hass, config_entry)
+    await wait_for(lambda: connection_state(hass) == "connected")
+
+    # Default master_control is False -> not exposed to LLM management
+    assert _master_entries(hass) == []
+    with pytest.raises(HomeAssistantError):
+        _resolve_site(hass, "Garage")
+
+    # Enable master_control -> exposed
+    hass.config_entries.async_update_entry(
+        config_entry,
+        options={**config_entry.options, CONF_MASTER_CONTROL: True},
+    )
+    assert len(_master_entries(hass)) == 1
+    entry, _ = _resolve_site(hass, "Garage")
+    assert entry.entry_id == config_entry.entry_id
+
+
+async def test_helper_sync_and_extract_refs(hass):
+    """HelperSyncManager syncs allowlisted and dashboard-referenced helpers."""
+    refs = extract_helper_refs({"views": [{"cards": [{"entity": "input_boolean.tablet_duck"}]}]})
+    assert refs == {"input_boolean.tablet_duck"}
+
+    created: list[dict] = []
+
+    async def fake_local_list(_hass, conn, msg):
+        conn.send_result(msg["id"], [])
+
+    async def fake_local_create(_hass, conn, msg):
+        created.append(msg)
+        conn.send_result(msg["id"], msg)
+
+    hass.data["websocket_api"] = {
+        "input_boolean/list": (fake_local_list, None),
+        "input_boolean/create": (fake_local_create, None),
+    }
+
+    async def fake_remote_call(cmd, **_kwargs):
+        if cmd == "input_boolean/list":
+            return {"success": True, "result": [{"id": "tablet_duck", "name": "Tablet Duck", "icon": "mdi:duck"}]}
+        return {"success": True, "result": []}
+
+    entry = SimpleNamespace(options={CONF_SYNC_HELPERS: []})
+    mgr = HelperSyncManager(hass, entry, SimpleNamespace(log_name="remote test", call=fake_remote_call))
+    result = await mgr.async_sync(extra_entities=refs)
+
+    assert result == {"synced": ["input_boolean.tablet_duck"], "failed": []}
+    assert created[0]["name"] == "Tablet Duck"
+
+
+async def test_dashboard_dry_run_and_rollback_snapshot(hass, tmp_path):
+    """dry_run previews without writing; real sync saves a rollback snapshot."""
+    hass.config.config_dir = str(tmp_path)
+    dash = MagicMock()
+    dash.async_load = AsyncMock(return_value={"views": [{"title": "Old"}]})
+    dash.async_save = AsyncMock()
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"grandparents-kitchen": dash})
+
+    entry = SimpleNamespace(entry_id="snap_entry", options={CONF_SYNC_DASHBOARDS: ["grandparents-kitchen"]})
+
+    async def fake_call(cmd, **_kwargs):
+        if cmd == "lovelace/dashboards/list":
+            return {"success": True, "result": [{"url_path": "grandparents-kitchen", "title": "Kitchen"}]}
+        if cmd == "lovelace/config":
+            return {"success": True, "result": {"views": [{"title": "New"}]}}
+        return {"success": False}
+
+    mgr = DashboardSyncManager(hass, entry, SimpleNamespace(log_name="remote test", call=fake_call))
+
+    # Dry run does not write
+    dry = await mgr.async_sync(dry_run=True)
+    assert dry["dry_run"] is True
+    assert dry["would_update"] == ["grandparents-kitchen"]
+    dash.async_save.assert_not_awaited()
+
+    # Real sync saves snapshot then overwrites; rollback restores old config
+    res = await mgr.async_sync(dry_run=False)
+    assert len(res["snapshots"]) == 1
+    dash.async_save.assert_awaited_with({"views": [{"title": "New"}]})
+
+    rb = await mgr.async_rollback("grandparents-kitchen")
+    assert rb["rolled_back"] == "grandparents-kitchen"
+    dash.async_save.assert_awaited_with({"views": [{"title": "Old"}]})
+
+
+async def test_provision_site_chains_steps(hass):
+    """provision_site chains HACS -> restart -> config flow -> sync."""
+    entry = SimpleNamespace(entry_id="prov1", title="Grandparents", options={CONF_MASTER_CONTROL: True})
+    remote = MagicMock()
+    remote.log_name = "remote test"
+    remote._api = AsyncMock(side_effect=[{"type": "form", "flow_id": "f1"}, {"type": "create_entry"}])
+    remote.call = AsyncMock(return_value={"success": True, "result": {}})
+    remote.dashboard_sync = MagicMock(async_push=AsyncMock(return_value={"synced": ["k"], "failed": []}), last_referenced_helpers=set())
+    remote.pipeline_sync = MagicMock(async_push=AsyncMock(return_value={"synced": ["p"], "failed": []}))
+    remote.asset_sync = MagicMock(async_sync=AsyncMock(return_value={"synced": ["a.js"], "failed": []}))
+    remote.helper_sync = MagicMock(async_push=AsyncMock(return_value={"synced": [], "failed": []}))
+    remote.record_sync_result = MagicMock()
+
+    report = await async_provision_site(
+        entry,
+        remote,
+        hacs_repos=[{"repository": "owner/repo", "category": "integration"}],
+        config_flows=[{"handler": "jewish_calendar", "steps": [{"city": "Jerusalem"}]}],
+        restart=True,
+        sync_helpers=True,
+        sync_all=True,
+    )
+    assert report["restarted"] is True
+    assert len(report["hacs"]) == 1
+    assert report["config_flows"][0]["type"] == "create_entry"
+    assert report["sync"]["dashboards"] == {"synced": ["k"], "failed": []}
+    remote.record_sync_result.assert_called_once_with("ok")

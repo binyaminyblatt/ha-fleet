@@ -1,0 +1,192 @@
+reload:
+  name: Reload Home Assistant Fleet
+  description: Reload ha_fleet and re-process yaml configuration.
+sync_assets:
+  name: Sync Frontend JS Assets
+  description: Fetch and register Lovelace JS resources and allowlisted frontend JS files from the remote Master instance.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optional config entry ID of a specific remote connection to sync.
+      selector:
+        text:
+sync_dashboards:
+  name: Sync Dashboards
+  description: Pull or push allowlisted Lovelace dashboards one-way from Master to Slave.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optional config entry ID of a specific remote connection to sync.
+      selector:
+        text:
+    dry_run:
+      name: Dry Run
+      description: Preview what would be created or updated without writing changes.
+      selector:
+        boolean:
+sync_pipelines:
+  name: Sync Voice Pipelines
+  description: Pull or push allowlisted Assist voice pipelines one-way from Master to Slave.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optional config entry ID of a specific remote connection to sync.
+      selector:
+        text:
+    dry_run:
+      name: Dry Run
+      description: Preview what would be created or updated without writing changes.
+      selector:
+        boolean:
+sync_helpers:
+  name: Sync Helpers
+  description: Sync allowlisted input_boolean, input_number, input_text, and input_select helpers Master -> Slave.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      selector:
+        text:
+sync_all:
+  name: Sync All (Assets, Dashboards, Pipelines, Helpers)
+  description: Run asset sync, dashboard sync, voice pipeline sync, and helper sync for a remote connection.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optional config entry ID of a specific remote connection to sync.
+      selector:
+        text:
+    dry_run:
+      name: Dry Run
+      selector:
+        boolean:
+rollback_sync:
+  name: Rollback Synced Dashboard or Pipeline
+  description: Restore a dashboard or Assist pipeline from its pre-overwrite snapshot in .storage.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      selector:
+        text:
+    kind:
+      name: Kind
+      required: true
+      selector:
+        select:
+          options:
+            - dashboard
+            - pipeline
+    target:
+      name: Target (url_path or pipeline name)
+      required: true
+      selector:
+        text:
+    snapshot_path:
+      name: Snapshot Path (optional, defaults to latest)
+      selector:
+        text:
+provision_site:
+  name: Provision Remote Site (Master-only)
+  description: Chain HACS repo add/install, optional restart, config flows, sync_helpers, and sync_all in one call.
+  fields:
+    entry_id:
+      name: Bridge Config Entry ID
+      selector:
+        text:
+    hacs_repos:
+      name: HACS Repositories
+      selector:
+        object:
+    config_flows:
+      name: Config Flows
+      selector:
+        object:
+    restart:
+      name: Restart After HACS Install
+      selector:
+        boolean:
+    sync_helpers:
+      name: Sync Helpers
+      selector:
+        boolean:
+    sync_all:
+      name: Run sync_all
+      selector:
+        boolean:
+remote_config_flow:
+  name: Remote Config Flow (Master-only)
+  description: Start, step through, or abort a Config Flow or Options Flow on a Master-controlled Slave instance.
+  fields:
+    entry_id:
+      name: Bridge Config Entry ID
+      selector:
+        text:
+    action:
+      name: Action
+      required: true
+      selector:
+        select:
+          options:
+            - start
+            - configure
+            - abort
+            - options_start
+            - options_configure
+    handler:
+      name: Integration Domain
+      selector:
+        text:
+    flow_id:
+      name: Flow ID
+      selector:
+        text:
+    target_entry_id:
+      name: Target Entry ID (for options_start)
+      selector:
+        text:
+    user_input:
+      name: User Input
+      selector:
+        object:
+remote_hacs_add_repo:
+  name: Remote HACS Add Repository (Master-only)
+  description: Add a custom HACS repository on a Master-controlled Slave instance.
+  fields:
+    entry_id:
+      name: Bridge Config Entry ID
+      selector:
+        text:
+    repository:
+      name: Repository (owner/repo or URL)
+      required: true
+      selector:
+        text:
+    category:
+      name: Category
+      default: integration
+      selector:
+        text:
+remote_hacs_install:
+  name: Remote HACS Install (Master-only)
+  description: Install or update a HACS repository on a Master-controlled Slave instance.
+  fields:
+    entry_id:
+      name: Bridge Config Entry ID
+      selector:
+        text:
+    repository:
+      name: Repository ID or owner/repo
+      required: true
+      selector:
+        text:
+    version:
+      name: Version
+      selector:
+        text:
+remote_restart:
+  name: Remote Restart (Master-only)
+  description: Restart Home Assistant on a Master-controlled Slave instance.
+  fields:
+    entry_id:
+      name: Bridge Config Entry ID
+      selector:
+        text:

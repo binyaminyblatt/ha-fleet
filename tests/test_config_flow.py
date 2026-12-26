@@ -11,10 +11,10 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.helpers.instance_id import async_get as async_get_instance_id
 from homeassistant.setup import async_setup_component
 
-import custom_components.remote_homeassistant as integration
-from custom_components.remote_homeassistant import config_flow, rest_api
-from custom_components.remote_homeassistant.const import CONF_MAIN, CONF_REMOTE, DOMAIN, REMOTE_ID
-from custom_components.remote_homeassistant.rest_api import UnsupportedVersion
+import custom_components.ha_fleet as integration
+from custom_components.ha_fleet import config_flow, rest_api
+from custom_components.ha_fleet.const import CONF_MAIN, CONF_REMOTE, DOMAIN, REMOTE_ID
+from custom_components.ha_fleet.rest_api import UnsupportedVersion
 
 from .conftest import REMOTE_UUID, TOKEN, MockConfigEntry, setup_entry, wait_for
 
@@ -100,7 +100,7 @@ async def test_remote_node_serves_its_discovery_info(hass, hass_client):
     await hass.async_block_till_done()
 
     client = await hass_client()
-    response = await client.get("/api/remote_homeassistant/discovery")
+    response = await client.get("/api/ha_fleet/discovery")
     assert response.status == 200
     info = await response.json()
     assert set(info) == {"uuid", "location_name", "ha_version", "installation_type", "integration_version"}
@@ -363,7 +363,7 @@ async def test_yaml_remotes_and_remote_nodes_are_not_reconfigured_from_the_ui(ha
 
 
 async def test_reload_action_applies_the_yaml_again(hass, remote, monkeypatch):
-    """YAML users change configuration.yaml, then call remote_homeassistant.reload."""
+    """YAML users change configuration.yaml, then call ha_fleet.reload."""
     instance = {"host": "127.0.0.1", "port": remote.server.port, "access_token": TOKEN, "entity_prefix": "garage_"}
     assert await async_setup_component(hass, DOMAIN, {DOMAIN: {"instances": [instance]}})
     await wait_for(lambda: hass.config_entries.async_entries(DOMAIN))

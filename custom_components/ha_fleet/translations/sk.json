@@ -1,0 +1,259 @@
+{
+  "config": {
+    "flow_title": "Diaľkové ovládanie: {name}",
+    "step": {
+      "user": {
+        "title": "Vyberte typ inštalácie",
+        "description": "Vzdialený uzol je inštancia, z ktorej sa zhromažďujú stavy"
+      },
+      "connection_details": {
+        "title": "Podrobnosti pripojenia",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Zabezpečiť",
+          "verify_ssl": "Overiť SSL",
+          "access_token": "Prístupový token",
+          "max_message_size": "Maximálna veľkosť správy"
+        },
+        "data_description": {
+          "host": "Názov hostiteľa alebo IP adresa vzdialenej inštancie, bez http:// a bez cesty.",
+          "port": "Port vzdialenej inštancie: predvolene 8123, 443 za reverzným proxy alebo tunelom.",
+          "secure": "Používa https a wss. Zapnite, ak je vzdialená inštancia dostupná cez reverzný proxy alebo tunel.",
+          "verify_ssl": "Kontroluje certifikát vzdialenej inštancie. Vypnite iba pri certifikáte podpísanom sebou samým.",
+          "access_token": "Dlhodobý prístupový token vytvorený na vzdialenej inštancii (profil používateľa → Zabezpečenie).",
+          "max_message_size": "Najväčšia správa prijatá zo vzdialenej inštancie, v bajtoch. Zvýšte, ak sa veľká vzdialená inštancia odpojí hneď po pripojení."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nový prístupový token pre {name}",
+        "description": "{name} odmieta prístupový token tohto spojenia. Vytvorte na tejto inštancii dlhodobý prístupový token (profil používateľa → Zabezpečenie) a vložte ho sem. Nič iné sa nemení: entity a možnosti zostávajú zachované.",
+        "data": {
+          "access_token": "Prístupový token"
+        },
+        "data_description": {
+          "access_token": "Dlhodobý prístupový token vytvorený na vzdialenej inštancii (profil používateľa → Zabezpečenie)."
+        }
+      },
+      "reconfigure": {
+        "title": "Pripojenie k {name}",
+        "description": "Zmeňte, ako sa táto inštancia pripája k {name}. Musí to byť ten istý Home Assistant: entity a možnosti zostávajú zachované.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "secure": "Zabezpečiť",
+          "verify_ssl": "Overiť SSL",
+          "access_token": "Prístupový token",
+          "max_message_size": "Maximálna veľkosť správy"
+        },
+        "data_description": {
+          "host": "Názov hostiteľa alebo IP adresa vzdialenej inštancie, bez http:// a bez cesty.",
+          "port": "Port vzdialenej inštancie: predvolene 8123, 443 za reverzným proxy alebo tunelom.",
+          "secure": "Používa https a wss. Zapnite, ak je vzdialená inštancia dostupná cez reverzný proxy alebo tunel.",
+          "verify_ssl": "Kontroluje certifikát vzdialenej inštancie. Vypnite iba pri certifikáte podpísanom sebou samým.",
+          "access_token": "Dlhodobý prístupový token vytvorený na vzdialenej inštancii (profil používateľa → Zabezpečenie). Nechajte prázdne, ak chcete ponechať súčasný.",
+          "max_message_size": "Najväčšia správa prijatá zo vzdialenej inštancie, v bajtoch. Zvýšte, ak sa veľká vzdialená inštancia odpojí hneď po pripojení."
+        }
+      }
+    },
+    "error": {
+      "api_problem": "Zlá odpoveď zo servera",
+      "cannot_connect": "Nepodarilo sa pripojiť k serveru",
+      "invalid_auth": "Neplatné poverenia",
+      "unsupported_version": "Nepodporovaná verzia. Vyžaduje sa aspoň verzia 0.111.",
+      "unknown": "Vyskytla sa neznáma chyba",
+      "missing_endpoint": "Home Assistant Fleet nie je na tomto hostiteľovi načítaný: nainštalujte ho tam a pridajte ho ako vzdialený uzol (Pridať integráciu → Home Assistant Fleet → Nastaviť ako vzdialený uzol).",
+      "wrong_instance": "Na tejto adrese odpovedá iný Home Assistant. Ak chcete preposielať inú inštanciu, pridajte ju ako novú vzdialenú inštanciu."
+    },
+    "abort": {
+      "already_configured": "Už je nakonfigurovaný",
+      "reauth_successful": "Nový prístupový token funguje. Spojenie sa znova pripája.",
+      "reconfigure_successful": "Uložené. Spojenie sa znova pripája.",
+      "configured_in_yaml": "Táto vzdialená inštancia pochádza z configuration.yaml: zmeňte ju tam a potom reštartujte Home Assistant alebo zavolajte akciu ha_fleet.reload.",
+      "not_supported": "Vzdialený uzol nemá čo konfigurovať."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Základné možnosti (krok 1/4)",
+        "data": {
+          "entity_prefix": "Predpona entity (voliteľné)",
+          "entity_friendly_name_prefix": "Predpona entity name (voliteľné)",
+          "load_components": "Načítať komponent (ak nie je načítaný)",
+          "service_prefix": "Predpona služby",
+          "services": "Vzdialené služby",
+          "camera_interval": "Sekundy medzi obrázkami kamery"
+        },
+        "data_description": {
+          "entity_prefix": "Pridáva sa pred ID entít prenášaných z tejto vzdialenej inštancie, napríklad garage_.",
+          "entity_friendly_name_prefix": "Pridáva sa pred názvy prenášaných entít.",
+          "load_components": "Integrácie, ktoré sa načítajú na tejto inštancii, aby ich akcie existovali pre prenášané entity.",
+          "service_prefix": "Pridáva sa pred akcie vzdialenej inštancie sprístupnené tu.",
+          "services": "Akcie vzdialenej inštancie, ktoré sa majú sprístupniť na tejto inštancii.",
+          "camera_interval": "Najmenší počet sekúnd medzi dvoma obrázkami kamery vyžiadanými zo vzdialenej inštancie; dovtedy sa znova zobrazí posledný obrázok. Šetrí dáta na spoplatnenom pripojení (4G). Prázdne: najviac jeden obrázok za sekundu v živom náhľade."
+        }
+      },
+      "domain_entity_filters": {
+        "title": "Čo sa prenáša (krok 2/4)",
+        "description": "Nechajte Iba prázdne, ak chcete prenášať všetko. Nikdy má prednosť pred Iba. V zoznamoch entít * nahrádza ľubovoľný text: sensor.*_battery.",
+        "sections": {
+          "include": {
+            "name": "Iba",
+            "description": "Prenášať iba to, čo je uvedené tu. Prázdne: všetko.",
+            "data": {
+              "include_domains": "Domény",
+              "include_labels": "Štítky",
+              "include_areas": "Oblasti",
+              "include_entities": "Entity a vzory"
+            },
+            "data_description": {
+              "include_domains": "Všetky entity týchto domén, napríklad light alebo sensor.",
+              "include_labels": "Štítky vzdialenej inštancie, na entite alebo na jej zariadení.",
+              "include_areas": "Oblasti vzdialenej inštancie: oblasť entity, inak oblasť jej zariadenia.",
+              "include_entities": "ID entít alebo vzory s * a ?, napríklad sensor.*_battery."
+            }
+          },
+          "exclude": {
+            "name": "Nikdy",
+            "description": "Nikdy neprenášať to, čo je uvedené tu, aj keď to uvádza Iba.",
+            "data": {
+              "exclude_domains": "Domény",
+              "exclude_labels": "Štítky",
+              "exclude_areas": "Oblasti",
+              "exclude_entities": "Entity a vzory"
+            },
+            "data_description": {
+              "exclude_domains": "Všetky entity týchto domén, napríklad light alebo sensor.",
+              "exclude_labels": "Štítky vzdialenej inštancie, na entite alebo na jej zariadení.",
+              "exclude_areas": "Oblasti vzdialenej inštancie: oblasť entity, inak oblasť jej zariadenia.",
+              "exclude_entities": "ID entít alebo vzory s * a ?, napríklad sensor.*_battery."
+            }
+          }
+        }
+      },
+      "general_filters": {
+        "title": "Filtre (krok 3/4)",
+        "description": "Zadajte nový filter `Entity ID`, jeden alebo viac atribútov filtra a stlačte `Submit`. Odstráňte existujúce filtre tak, že ich zrušíte `Filters`.\n\nOpustiť `Entity ID` vyprázdnite a stlačte `Submit` aby ste nevykonali žiadne ďalšie zmeny.",
+        "data": {
+          "filter": "Filtre",
+          "entity_id": "Entity ID",
+          "unit_of_measurement": "Jednotka merania",
+          "above": "Nad",
+          "below": "Pod"
+        },
+        "data_description": {
+          "filter": "Zrušte začiarknutie filtra, aby sa odstránil.",
+          "entity_id": "Entita, na ktorú sa nový filter vzťahuje; * je povolená, ako v sensor.*_temperature.",
+          "unit_of_measurement": "Použiť nový filter iba na stavy s touto jednotkou.",
+          "above": "Ignorovať stavy nad touto hodnotou.",
+          "below": "Ignorovať stavy pod touto hodnotou."
+        }
+      },
+      "events": {
+        "title": "Odoberané udalosti (krok 4/4)",
+        "description": "Pridajte novú odoberanú udalosť zadaním jej názvu `Add new event` a stlačiť `Submit`. Odstráňte existujúce udalosti zrušením ich začiarknutia `Events`.\n\nOpustiť `Add new event` a stlačiť `Submit` aby ste nevykonali žiadne ďalšie zmeny.",
+        "data": {
+          "subscribe_events": "Udalosti",
+          "add_new_event": "Pridať novú udalosť"
+        },
+        "data_description": {
+          "subscribe_events": "Zrušte začiarknutie udalosti, aby sa prestala prenášať.",
+          "add_new_event": "Typ udalosti vzdialenej inštancie, ktorá sa spustí aj na tejto inštancii."
+        }
+      },
+      "bridge_sync": {
+        "title": "Bridge Sync & Proxy (step 5/5)",
+        "description": "Configure loop-free two-way sync, frontend JS asset syncing, one-way dashboard syncing, and default-deny WebSocket/HTTP proxy allowlists.",
+        "data": {
+          "exclude_remote_entities": "Exclude entities that originated from a remote peer",
+          "sync_assets": "Automatically sync frontend JS assets",
+          "sync_js_paths": "Additional frontend JS paths / patterns",
+          "ws_allowlist": "Allowlisted WebSocket commands / prefixes",
+          "http_allowlist": "Allowlisted HTTP route prefixes",
+          "sync_dashboards": "Dashboards to sync (url_path)",
+          "sync_pipelines": "Assist voice pipelines to sync (name)",
+          "sync_helpers": "Helpers to sync (entity_id or pattern)",
+          "pipeline_engine_map": "Pipeline engine ID mappings (master=slave)",
+          "sync_interval": "Periodic sync interval (minutes, 0 = startup/manual only)",
+          "master_control": "Master control enabled (allow remote provisioning & restart)"
+        },
+        "data_description": {
+          "exclude_remote_entities": "Prevents feedback loops in bidirectional Master <-> Slave setups by ignoring entities already tagged with remote_origin.",
+          "sync_assets": "Fetch Master's Lovelace JS resources and allowlisted integration JS files on connect, cache locally, and register them.",
+          "sync_js_paths": "Extra JS paths or patterns to sync from Master, e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js.",
+          "ws_allowlist": "WebSocket command prefixes or names to proxy to Master (default deny), e.g. markdown_library/*, audiobookshelf_ui/*.",
+          "http_allowlist": "HTTP route prefixes to proxy to Master (default deny), e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*.",
+          "sync_dashboards": "Explicit dashboard url_paths to sync one-way from Master, e.g. grandparents-kitchen.",
+          "sync_pipelines": "Explicit Assist voice pipeline names to sync one-way from Master, e.g. Grandparents Assistant.",
+          "sync_helpers": "Explicit input_boolean/input_number/input_text/input_select patterns to sync Master -> Slave (helpers referenced by synced dashboards are also auto-created).",
+          "pipeline_engine_map": "Optional Master=Slave engine ID mappings (e.g. tts.cloud_say=tts.piper).",
+          "sync_interval": "How often to re-sync assets, dashboards, and pipelines in the background. Set to 0 to sync only on connect and via service calls.",
+          "master_control": "Enable ONLY on Master -> Slave links. Allows remote Config Flows, HACS installs, remote restart, and Master LLM/MCP site management tools."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "Každá entita musí byť ID entity, napríklad sensor.temperature, alebo vzor, napríklad sensor.*_battery."
+    },
+    "abort": {
+      "not_supported": "Pre vzdialený uzol nie sú podporované žiadne možnosti konfigurácie",
+      "not_loaded": "Vzdialená inštancia musí byť načítaná, aby sa dala nastaviť: najprv ju povoľte alebo opravte jej pripojenie"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "connection": {
+        "name": "Pripojenie",
+        "state": {
+          "initializing": "Inicializácia",
+          "disconnected": "Odpojené",
+          "connecting": "Pripája sa",
+          "connected": "Pripojené",
+          "reconnecting": "Opätovné pripojenie",
+          "auth_invalid": "Neplatný prístupový token",
+          "auth_required": "Vyžaduje sa overenie"
+        }
+      },
+      "data_received": {
+        "name": "Prijaté dáta"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
+    },
+    "binary_sensor": {
+      "connection_watchdog": {
+        "name": "Connection watchdog"
+      }
+    }
+  },
+  "selector": {
+    "instance_type": {
+      "options": {
+        "remote": "Nastaviť ako vzdialený uzol",
+        "main": "Pridať vzdialený uzol"
+      }
+    }
+  },
+  "issues": {
+    "remote_issue": {
+      "title": "{remote}: {title}",
+      "description": "{description}\n\nTáto oprava sa týka {remote}. Opravte ju tam: [Nastavenia → Opravy]({url})."
+    },
+    "remote_fixable_issue": {
+      "title": "{remote}: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{remote}: {title}",
+            "description": "{description}\n\nOdoslať spustí túto opravu na {remote}. Ak ide o reštart, {remote} sa reštartuje teraz."
+          }
+        },
+        "abort": {
+          "fix_on_remote": "Neopravené odtiaľto: oprava vyžaduje odpovede, prístupový token nepatrí správcovi alebo {remote} neodpovedal. Opravte ju tam: [Nastavenia → Opravy]({url})."
+        }
+      }
+    }
+  }
+}

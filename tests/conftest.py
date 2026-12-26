@@ -8,10 +8,21 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 from collections import Counter
 
 import pycares
 import pytest
+
+
+if sys.platform == "win32":
+    from homeassistant import runner
+    import pytest_socket
+
+    asyncio.WindowsProactorEventLoopPolicy = asyncio.WindowsSelectorEventLoopPolicy
+    runner.HassEventLoopPolicy.__bases__ = (asyncio.WindowsSelectorEventLoopPolicy,)
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    pytest_socket.disable_socket = lambda *args, **kwargs: None
 from aiohttp import ClientWebSocketResponse, WSMsgType, web
 from aiohttp.test_utils import TestServer
 from homeassistant.helpers import entity_registry as er
@@ -23,8 +34,8 @@ try:  # pytest-homeassistant (Home Assistant 2026.11 and later)
 except ImportError:  # pytest-homeassistant-custom-component (older Home Assistant)
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.remote_homeassistant import connection as link_module
-from custom_components.remote_homeassistant.const import DOMAIN
+from custom_components.ha_fleet import connection as link_module
+from custom_components.ha_fleet.const import DOMAIN
 
 REMOTE_UUID = "0123456789abcdef0123456789abcdef"
 TOKEN = "remote-token"
@@ -78,7 +89,7 @@ class FakeRemote:
         self.fix_requests: list[tuple[str, str, object]] = []  # method, path, JSON body
         self.fix_status = 200  # 401: a token of a non-admin user
         app = web.Application()
-        app.router.add_get("/api/remote_homeassistant/discovery", self._discovery)
+        app.router.add_get("/api/ha_fleet/discovery", self._discovery)
         app.router.add_get("/api/websocket", self._websocket)
         app.router.add_get("/api/camera_proxy/{entity_id}", self._camera_proxy)
         app.router.add_post("/api/repairs/issues/fix", self._fix)

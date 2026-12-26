@@ -9,9 +9,9 @@ import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.remote_homeassistant import INSTANCES_SCHEMA, async_yaml_to_config_entry
-from custom_components.remote_homeassistant.connection import NoAnswer
-from custom_components.remote_homeassistant.entity_filter import EntityFilter, placement
+from custom_components.ha_fleet import INSTANCES_SCHEMA, async_yaml_to_config_entry
+from custom_components.ha_fleet.connection import NoAnswer
+from custom_components.ha_fleet.entity_filter import EntityFilter, placement
 
 from .conftest import connection_state, setup_entry, state_of, wait_for
 
@@ -40,7 +40,7 @@ DEVICES = [
 def _relayed(hass):
     """Remote entities shown here, by their remote ID; not the sensors of the link itself."""
     return {s.entity_id.replace("garage_", "") for s in hass.states.async_all() if ".garage_" in s.entity_id} - {
-        "sensor.connection", "sensor.data_received"
+        "sensor.connection", "sensor.data_received", "sensor.last_sync", "binary_sensor.connection_watchdog"
     }
 
 
@@ -280,7 +280,7 @@ async def test_a_label_changed_while_the_registries_are_read_is_applied(hass, re
 
 async def test_a_label_changed_while_connecting_is_applied_through_the_remote(hass, remote, config_entry, monkeypatch):
     """Before the states subscription, a refresh would take the way of an old remote and never resubscribe."""
-    from custom_components.remote_homeassistant.connection import RemoteConnection
+    from custom_components.ha_fleet.connection import RemoteConnection
 
     subscribe = RemoteConnection._subscribe_entities
 

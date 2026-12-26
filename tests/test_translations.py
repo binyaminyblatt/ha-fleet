@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.remote_homeassistant.sensor import ConnectionStatusSensor
+from custom_components.ha_fleet.sensor import ConnectionStatusSensor
 
-FOLDER = Path(__file__).parents[1] / "custom_components" / "remote_homeassistant" / "translations"
+FOLDER = Path(__file__).parents[1] / "custom_components" / "ha_fleet" / "translations"
 LANGUAGES = sorted(path.stem for path in FOLDER.glob("*.json"))
 
 

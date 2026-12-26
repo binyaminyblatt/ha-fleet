@@ -1,0 +1,259 @@
+{
+  "config": {
+    "flow_title": "Distant : {name}",
+    "step": {
+      "user": {
+        "title": "Choisir le type d'installation",
+        "description": "Le nœud distant est l'instance d'où les états sont récupérés"
+      },
+      "connection_details": {
+        "title": "Détails de la connexion",
+        "data": {
+          "host": "Hôte",
+          "port": "Port",
+          "secure": "Sécurisé",
+          "verify_ssl": "Vérifier le SSL",
+          "access_token": "Jeton d'accès",
+          "max_message_size": "Taille maximale des messages"
+        },
+        "data_description": {
+          "host": "Nom d'hôte ou adresse IP de l'instance distante, sans http:// et sans chemin.",
+          "port": "Port de l'instance distante : 8123 par défaut, 443 derrière un reverse proxy ou un tunnel.",
+          "secure": "Utilise https et wss. À activer quand le distant est joint par un reverse proxy ou un tunnel.",
+          "verify_ssl": "Vérifie le certificat du distant. À désactiver seulement pour un certificat auto-signé.",
+          "access_token": "Jeton d'accès longue durée créé sur l'instance distante (profil de l'utilisateur → Sécurité).",
+          "max_message_size": "Taille maximale d'un message accepté du distant, en octets. À augmenter si un gros distant se déconnecte juste après la connexion."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nouveau jeton d'accès pour {name}",
+        "description": "{name} refuse le jeton d'accès de ce lien. Créez un jeton d'accès longue durée sur cette instance (profil utilisateur → Sécurité) et collez-le ici. Rien d'autre ne change : les entités et les options sont conservées.",
+        "data": {
+          "access_token": "Jeton d'accès"
+        },
+        "data_description": {
+          "access_token": "Jeton d'accès longue durée créé sur l'instance distante (profil de l'utilisateur → Sécurité)."
+        }
+      },
+      "reconfigure": {
+        "title": "Connexion à {name}",
+        "description": "Modifiez la façon dont cette instance joint {name}. Ce doit être le même Home Assistant : les entités et les options sont conservées.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port",
+          "secure": "Sécurisé",
+          "verify_ssl": "Vérifier le SSL",
+          "access_token": "Jeton d'accès",
+          "max_message_size": "Taille maximale des messages"
+        },
+        "data_description": {
+          "host": "Nom d'hôte ou adresse IP de l'instance distante, sans http:// et sans chemin.",
+          "port": "Port de l'instance distante : 8123 par défaut, 443 derrière un reverse proxy ou un tunnel.",
+          "secure": "Utilise https et wss. À activer quand le distant est joint par un reverse proxy ou un tunnel.",
+          "verify_ssl": "Vérifie le certificat du distant. À désactiver seulement pour un certificat auto-signé.",
+          "access_token": "Jeton d'accès longue durée créé sur l'instance distante (profil de l'utilisateur → Sécurité). Laisser vide pour garder le jeton actuel.",
+          "max_message_size": "Taille maximale d'un message accepté du distant, en octets. À augmenter si un gros distant se déconnecte juste après la connexion."
+        }
+      }
+    },
+    "error": {
+      "api_problem": "Mauvaise réponse du serveur",
+      "cannot_connect": "Échec de la connexion au serveur",
+      "invalid_auth": "Identifiants invalides",
+      "unsupported_version": "Version non prise en charge. La version 0.111 minimum est requise.",
+      "unknown": "Une erreur inconnue s'est produite",
+      "missing_endpoint": "Home Assistant Fleet n'est pas chargé sur cet hôte : installez-le sur l'hôte distant, puis ajoutez-le comme nœud distant (Ajouter une intégration → Home Assistant Fleet → Configurer comme nœud distant).",
+      "wrong_instance": "Un autre Home Assistant répond à cette adresse. Pour relayer une autre instance, ajoutez-la comme nouvelle instance distante."
+    },
+    "abort": {
+      "already_configured": "Déjà configuré",
+      "reauth_successful": "Le nouveau jeton d'accès fonctionne. Le lien se reconnecte.",
+      "reconfigure_successful": "Enregistré. Le lien se reconnecte.",
+      "configured_in_yaml": "Cette instance distante vient de configuration.yaml : modifiez-la là, puis redémarrez Home Assistant ou appelez l'action ha_fleet.reload.",
+      "not_supported": "Un nœud distant n'a rien à configurer."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de base (étape 1/4)",
+        "data": {
+          "entity_prefix": "Préfixe des entités (facultatif)",
+          "entity_friendly_name_prefix": "Préfixe du nom des entités (facultatif)",
+          "load_components": "Charger le composant (s'il n'est pas chargé)",
+          "service_prefix": "Préfixe des actions",
+          "services": "Actions distantes",
+          "camera_interval": "Secondes entre deux images de caméra"
+        },
+        "data_description": {
+          "entity_prefix": "Ajouté devant les ID des entités relayées depuis ce distant, par exemple garage_.",
+          "entity_friendly_name_prefix": "Ajouté devant les noms des entités relayées.",
+          "load_components": "Intégrations à charger sur cette instance pour que leurs actions existent pour les entités relayées.",
+          "service_prefix": "Ajouté devant les actions du distant rendues disponibles ici.",
+          "services": "Actions du distant à rendre disponibles sur cette instance.",
+          "camera_interval": "Nombre minimal de secondes entre deux images d'une caméra demandées au distant ; en attendant, la dernière image est réaffichée. Économise les données sur un lien facturé au volume (4G). Vide : au plus une image par seconde en vue en direct."
+        }
+      },
+      "domain_entity_filters": {
+        "title": "Ce qui est relayé (étape 2/4)",
+        "description": "Laissez Seulement vide pour tout relayer. Jamais l'emporte sur Seulement. Dans les listes d'entités, * remplace n'importe quel texte : sensor.*_battery.",
+        "sections": {
+          "include": {
+            "name": "Seulement",
+            "description": "Ne relayer que ce qui est listé ici. Vide : tout.",
+            "data": {
+              "include_domains": "Domaines",
+              "include_labels": "Étiquettes",
+              "include_areas": "Pièces",
+              "include_entities": "Entités et motifs"
+            },
+            "data_description": {
+              "include_domains": "Toutes les entités de ces domaines, comme light ou sensor.",
+              "include_labels": "Étiquettes du distant, posées sur l'entité ou sur son appareil.",
+              "include_areas": "Pièces du distant : celle de l'entité, sinon celle de son appareil.",
+              "include_entities": "Identifiants d'entités, ou motifs avec * et ?, comme sensor.*_battery."
+            }
+          },
+          "exclude": {
+            "name": "Jamais",
+            "description": "Ne jamais relayer ce qui est listé ici, même si Seulement le liste.",
+            "data": {
+              "exclude_domains": "Domaines",
+              "exclude_labels": "Étiquettes",
+              "exclude_areas": "Pièces",
+              "exclude_entities": "Entités et motifs"
+            },
+            "data_description": {
+              "exclude_domains": "Toutes les entités de ces domaines, comme light ou sensor.",
+              "exclude_labels": "Étiquettes du distant, posées sur l'entité ou sur son appareil.",
+              "exclude_areas": "Pièces du distant : celle de l'entité, sinon celle de son appareil.",
+              "exclude_entities": "Identifiants d'entités, ou motifs avec * et ?, comme sensor.*_battery."
+            }
+          }
+        }
+      },
+      "general_filters": {
+        "title": "Filtres (étape 3/4)",
+        "description": "Ajoutez un nouveau filtre en indiquant l'`ID de l'entité` et un ou plusieurs attributs de filtre, puis appuyez sur `Valider`. Supprimez des filtres existants en les décochant dans `Filtres`.\n\nLaissez `ID de l'entité` vide et appuyez sur `Valider` pour ne rien modifier de plus.",
+        "data": {
+          "filter": "Filtres",
+          "entity_id": "ID de l'entité",
+          "unit_of_measurement": "Unité de mesure",
+          "above": "Au-dessus de",
+          "below": "En dessous de"
+        },
+        "data_description": {
+          "filter": "Décochez un filtre pour le supprimer.",
+          "entity_id": "Entité à laquelle s'applique le nouveau filtre ; * est accepté, comme dans sensor.*_temperature.",
+          "unit_of_measurement": "N'appliquer le nouveau filtre qu'aux états ayant cette unité.",
+          "above": "Ignorer les états au-dessus de cette valeur.",
+          "below": "Ignorer les états en dessous de cette valeur."
+        }
+      },
+      "events": {
+        "title": "Événements suivis (étape 4/4)",
+        "description": "Ajoutez un nouvel événement suivi en saisissant son nom dans `Ajouter un événement`, puis appuyez sur `Valider`. Supprimez des événements existants en les décochant dans `Événements`.\n\nLaissez `Ajouter un événement` vide et appuyez sur `Valider` pour ne rien modifier de plus.",
+        "data": {
+          "subscribe_events": "Événements",
+          "add_new_event": "Ajouter un événement"
+        },
+        "data_description": {
+          "subscribe_events": "Décochez un événement pour ne plus le relayer.",
+          "add_new_event": "Type d'événement du distant à déclencher aussi sur cette instance."
+        }
+      },
+      "bridge_sync": {
+        "title": "Bridge Sync & Proxy (step 5/5)",
+        "description": "Configure loop-free two-way sync, frontend JS asset syncing, one-way dashboard syncing, and default-deny WebSocket/HTTP proxy allowlists.",
+        "data": {
+          "exclude_remote_entities": "Exclude entities that originated from a remote peer",
+          "sync_assets": "Automatically sync frontend JS assets",
+          "sync_js_paths": "Additional frontend JS paths / patterns",
+          "ws_allowlist": "Allowlisted WebSocket commands / prefixes",
+          "http_allowlist": "Allowlisted HTTP route prefixes",
+          "sync_dashboards": "Dashboards to sync (url_path)",
+          "sync_pipelines": "Assist voice pipelines to sync (name)",
+          "sync_helpers": "Helpers to sync (entity_id or pattern)",
+          "pipeline_engine_map": "Pipeline engine ID mappings (master=slave)",
+          "sync_interval": "Periodic sync interval (minutes, 0 = startup/manual only)",
+          "master_control": "Master control enabled (allow remote provisioning & restart)"
+        },
+        "data_description": {
+          "exclude_remote_entities": "Prevents feedback loops in bidirectional Master <-> Slave setups by ignoring entities already tagged with remote_origin.",
+          "sync_assets": "Fetch Master's Lovelace JS resources and allowlisted integration JS files on connect, cache locally, and register them.",
+          "sync_js_paths": "Extra JS paths or patterns to sync from Master, e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js.",
+          "ws_allowlist": "WebSocket command prefixes or names to proxy to Master (default deny), e.g. markdown_library/*, audiobookshelf_ui/*.",
+          "http_allowlist": "HTTP route prefixes to proxy to Master (default deny), e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*.",
+          "sync_dashboards": "Explicit dashboard url_paths to sync one-way from Master, e.g. grandparents-kitchen.",
+          "sync_pipelines": "Explicit Assist voice pipeline names to sync one-way from Master, e.g. Grandparents Assistant.",
+          "sync_helpers": "Explicit input_boolean/input_number/input_text/input_select patterns to sync Master -> Slave (helpers referenced by synced dashboards are also auto-created).",
+          "pipeline_engine_map": "Optional Master=Slave engine ID mappings (e.g. tts.cloud_say=tts.piper).",
+          "sync_interval": "How often to re-sync assets, dashboards, and pipelines in the background. Set to 0 to sync only on connect and via service calls.",
+          "master_control": "Enable ONLY on Master -> Slave links. Allows remote Config Flows, HACS installs, remote restart, and Master LLM/MCP site management tools."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "Chaque entité doit être un identifiant, comme sensor.temperature, ou un motif, comme sensor.*_battery."
+    },
+    "abort": {
+      "not_supported": "Aucune option de configuration n'est prise en charge pour un nœud distant",
+      "not_loaded": "Le distant doit être chargé pour être configuré : activez-le ou corrigez d'abord sa connexion"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "connection": {
+        "name": "Connexion",
+        "state": {
+          "initializing": "Initialisation",
+          "disconnected": "Déconnecté",
+          "connecting": "Connexion en cours",
+          "connected": "Connecté",
+          "reconnecting": "Reconnexion en cours",
+          "auth_invalid": "Jeton d'accès invalide",
+          "auth_required": "Authentification requise"
+        }
+      },
+      "data_received": {
+        "name": "Données reçues"
+      },
+      "last_sync": {
+        "name": "Last sync"
+      }
+    },
+    "binary_sensor": {
+      "connection_watchdog": {
+        "name": "Connection watchdog"
+      }
+    }
+  },
+  "selector": {
+    "instance_type": {
+      "options": {
+        "remote": "Configurer comme nœud distant",
+        "main": "Ajouter un nœud distant"
+      }
+    }
+  },
+  "issues": {
+    "remote_issue": {
+      "title": "{remote}: {title}",
+      "description": "{description}\n\nCette réparation concerne {remote}. Corrigez-la là-bas : [Paramètres → Réparations]({url})."
+    },
+    "remote_fixable_issue": {
+      "title": "{remote}: {title}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{remote}: {title}",
+            "description": "{description}\n\nValider lance cette réparation sur {remote}. S'il s'agit d'un redémarrage, {remote} redémarre maintenant."
+          }
+        },
+        "abort": {
+          "fix_on_remote": "Non corrigée d'ici : la réparation demande des réponses, le jeton d'accès n'est pas celui d'un administrateur, ou {remote} n'a pas répondu. Corrigez-la là-bas : [Paramètres → Réparations]({url})."
+        }
+      }
+    }
+  }
+}

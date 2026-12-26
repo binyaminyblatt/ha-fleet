@@ -11,7 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service import SERVICE_DESCRIPTION_CACHE
 
-from custom_components.remote_homeassistant import async_unload_entry, connection, rest_api
+from custom_components.ha_fleet import async_unload_entry, connection, rest_api
 
 try:
     from pytest_homeassistant.common import async_mock_service
@@ -99,7 +99,7 @@ async def test_revoked_token_stops_the_attempts(hass, remote, config_entry):
     assert remote.discovery_count == 1
     assert remote.connection_count == 0
     assert hass.states.get("switch.garage_pump") is None
-    flows = hass.config_entries.flow.async_progress_by_handler("remote_homeassistant")
+    flows = hass.config_entries.flow.async_progress_by_handler("ha_fleet")
     assert [flow["context"]["source"] for flow in flows] == ["reauth"]
 
 
@@ -326,7 +326,7 @@ async def test_token_refused_by_the_websocket_stops_the_attempts(hass, remote, c
     await wait_for(lambda: connection_state(hass) == "auth_invalid")
     await asyncio.sleep(0.3)
     assert remote.discovery_count == 1
-    assert hass.config_entries.flow.async_progress_by_handler("remote_homeassistant")
+    assert hass.config_entries.flow.async_progress_by_handler("ha_fleet")
 
 
 @pytest.mark.parametrize(
@@ -525,7 +525,7 @@ async def test_refused_token_of_a_yaml_remote_points_to_the_yaml(hass, remote, c
     )
     await setup_entry(hass, entry)
     await wait_for(lambda: "fix it in configuration.yaml" in caplog.text)
-    assert not hass.config_entries.flow.async_progress_by_handler("remote_homeassistant")
+    assert not hass.config_entries.flow.async_progress_by_handler("ha_fleet")
 
 
 async def test_a_change_right_after_the_state_list_wins(hass, remote, config_entry, monkeypatch):

@@ -51,7 +51,7 @@ jobs:
             refs/heads/release/*) [ "$prerelease" = true ] || fail "$VERSION is a final version: run it on master" ;;
             *) fail "Run it on master, or on a release/* branch for a pre-release, not $GITHUB_REF" ;;
           esac
-          manifest=$(jq -r .version custom_components/remote_homeassistant/manifest.json)
+          manifest=$(jq -r .version custom_components/ha_fleet/manifest.json)
           [ "$manifest" = "$VERSION" ] || fail "manifest.json says $manifest, not $VERSION"
           status=0
           git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null || status=$?

@@ -26,11 +26,11 @@ flowchart LR
 
 ## Set up the remote instance
 
-1. Install the integration (HACS, or copy `custom_components/remote_homeassistant`) and restart.
+1. Install the integration (HACS, or copy `custom_components/ha_fleet`) and restart.
 2. Settings → Devices & services → Add integration → Remote Home-Assistant → **Setup as remote node**. Or add this to `configuration.yaml`:
 
    ```yaml
-   remote_homeassistant:
+   ha_fleet:
      instances:
    ```
 
@@ -76,7 +76,7 @@ Saving the options reconnects the link: relayed entities are written again withi
 
 From 4.8: Settings → Devices & services → Remote Home-Assistant, ⋮ next to the remote → **Reconfigure**. It must be the same remote (its instance ID is checked); entities and options are kept. Leave the token empty to keep the current one.
 
-When the remote refuses the token, the link stops trying (so that the remote does not ban the main instance) and Home Assistant asks for a new token under Settings → Devices & services. Remotes set up in YAML are changed in `configuration.yaml`, then `remote_homeassistant.reload`; if the fix was on the remote (same token), reload the entry instead: ⋮ next to the remote → Reload.
+When the remote refuses the token, the link stops trying (so that the remote does not ban the main instance) and Home Assistant asks for a new token under Settings → Devices & services. Remotes set up in YAML are changed in `configuration.yaml`, then `ha_fleet.reload`; if the fix was on the remote (same token), reload the entry instead: ⋮ next to the remote → Reload.
 
 ## A dedicated user for the link
 
@@ -95,12 +95,12 @@ Revoking the token, or deleting the user, cuts the link at once.
 
 ## YAML
 
-Remotes can also be set up in `configuration.yaml` of the main instance. They show in Settings → Devices & services like the others, but are changed in the file; `remote_homeassistant.reload` applies the changes without a restart.
+Remotes can also be set up in `configuration.yaml` of the main instance. They show in Settings → Devices & services like the others, but are changed in the file; `ha_fleet.reload` applies the changes without a restart.
 
 Simple example:
 
 ```yaml
-remote_homeassistant:
+ha_fleet:
   instances:
   - host: raspberrypi.local
     access_token: !secret remote_token
@@ -109,7 +109,7 @@ remote_homeassistant:
 Full example:
 
 ```yaml
-remote_homeassistant:
+ha_fleet:
   instances:
   - host: localhost
     port: 8124
@@ -185,7 +185,7 @@ remote_homeassistant:
 An action on a relayed entity must exist on the main instance (see [the path of an action](how-it-works.md#the-path-of-an-action)). If the remote has a domain the main instance does not load (`zwave`, say), list it under "Load component" in the options, or `load_components` in YAML. Otherwise the call fails with `Call service failed` or "Action not found".
 
 ```yaml
-remote_homeassistant:
+ha_fleet:
   instances:
   - host: 10.0.0.2
     load_components:
@@ -210,7 +210,7 @@ sequenceDiagram
 The proxy action is named `<domain>.<service prefix><action>`: with the prefix `remote_`, `hdmi_cec.volume` becomes `hdmi_cec.remote_volume`. Choose them in the options (step 1, Service prefix and Remote Services), or in YAML:
 
 ```yaml
-remote_homeassistant:
+ha_fleet:
   instances:
   - host: 10.0.0.2
     service_prefix: remote_
@@ -222,7 +222,7 @@ During an outage a proxy action fails at once. Action responses (weather forecas
 
 ## Actions
 
-- `remote_homeassistant.reload`: reads the YAML configuration again and applies it to the remotes set up from YAML. Remotes added from the UI are not changed.
+- `ha_fleet.reload`: reads the YAML configuration again and applies it to the remotes set up from YAML. Remotes added from the UI are not changed.
 - Proxy actions: each action of the remote selected under "Remote Services" exists on the main instance as `<domain>.<service prefix><action>`, see [Proxy actions](#proxy-actions).
 
 ## Removal
@@ -230,8 +230,8 @@ During an outage a proxy action fails at once. Action responses (weather forecas
 On the main instance:
 
 1. Settings → Devices & services → Remote Home-Assistant, then ⋮ next to the remote → Delete. The relayed states go away at once.
-2. Remove the `remote_homeassistant:` section from `configuration.yaml` if you used YAML, otherwise the remote is added again at the next restart.
+2. Remove the `ha_fleet:` section from `configuration.yaml` if you used YAML, otherwise the remote is added again at the next restart.
 3. Relayed entities still listed under Settings → Entities (shown as no longer provided by the integration) can be selected and deleted there.
-4. Remove the integration in HACS, or delete the `custom_components/remote_homeassistant` folder, and restart Home Assistant.
+4. Remove the integration in HACS, or delete the `custom_components/ha_fleet` folder, and restart Home Assistant.
 
-On the remote instance: delete the "Remote instance" entry and the `remote_homeassistant:` line of `configuration.yaml`, then step 4. You can also revoke the long-lived access token of the link (user profile → Security).
+On the remote instance: delete the "Remote instance" entry and the `ha_fleet:` line of `configuration.yaml`, then step 4. You can also revoke the long-lived access token of the link (user profile → Security).
