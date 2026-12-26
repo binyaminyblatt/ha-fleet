@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 from typing import Any
 import uuid as uuid_lib
@@ -40,6 +41,36 @@ def get_fleet_slaves(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
 def get_fleet_pending(hass: HomeAssistant) -> dict[str, asyncio.Future]:
     """Return pending Master -> Slave command futures."""
     return hass.data.setdefault(DOMAIN, {}).setdefault("fleet_pending", {})
+
+
+class _LocalWsConnection:
+    """WebSocket connection adapter that resolves an asyncio.Future on send_result/send_error."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.user = type("_AdminUser", (), {"is_admin": True, "id": f"{DOMAIN}_sync"})()
+        self.future: asyncio.Future[Any] = hass.loop.create_future()
+
+    def send_result(self, _msg_id: int, result: Any = None) -> None:
+        if not self.future.done():
+            self.future.set_result(result)
+
+    def send_error(self, _msg_id: int, code: str, message: str) -> None:
+        if not self.future.done():
+            self.future.set_exception(RuntimeError(f"{code}: {message}"))
+
+
+async def async_call_local_ws(hass: HomeAssistant, msg: dict[str, Any]) -> Any:
+    """Invoke a local websocket_api handler (sync, async, or @async_response) and await its result."""
+    handlers = hass.data.get("websocket_api") or {}
+    entry = handlers.get(msg["type"])
+    if entry is None:
+        raise RuntimeError(f"Local websocket command {msg['type']} is not registered")
+    conn = _LocalWsConnection(hass)
+    res = entry[0](hass, conn, {"id": 1, **msg})
+    if inspect.isawaitable(res):
+        await res
+    return await conn.future
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_GET_MASTER_POLICY})

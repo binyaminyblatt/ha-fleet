@@ -27,6 +27,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.ha_fleet.views import DiscoveryInfoView
 
 from .allowlist import normalize_allowlist
+from .asset_sync import async_sync_assets_for_entry
 from .const import (CONF_CAMERA_INTERVAL, CONF_EXCLUDE_REMOTE_ENTITIES, CONF_HTTP_ALLOWLIST,
                     CONF_LOAD_COMPONENTS, CONF_MASTER_CONTROL, CONF_OPTIONS,
                     CONF_PIPELINE_ENGINE_MAP, CONF_SERVICE_PREFIX, CONF_SERVICES,
@@ -260,7 +261,8 @@ async def async_setup(hass: HomeAssistant.core.HomeAssistant, config: ConfigType
         """Handle sync_assets service call."""
         results = {}
         for entry, remote in _iter_targets(service.data.get("entry_id")):
-            results[entry.entry_id] = await remote.asset_sync.async_sync(force=True)
+            results[entry.entry_id] = await async_sync_assets_for_entry(hass, entry, remote, force=True)
+            remote.record_sync_result("ok")
         return results
 
     async def _handle_sync_dashboards(service):
@@ -319,7 +321,7 @@ async def async_setup(hass: HomeAssistant.core.HomeAssistant, config: ConfigType
             if dry_run:
                 results[entry.entry_id] = {"dry_run": True, "dashboards": dash, "pipelines": pipe}
                 continue
-            assets = await remote.asset_sync.async_sync(force=True)
+            assets = await async_sync_assets_for_entry(hass, entry, remote, force=True)
             extra = remote.dashboard_sync.last_referenced_helpers
             helpers = await (
                 remote.helper_sync.async_push(extra) if is_master else remote.helper_sync.async_sync(extra)

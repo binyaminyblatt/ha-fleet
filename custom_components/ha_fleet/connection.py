@@ -43,7 +43,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from .allowlist import matches_allowlist
-from .asset_sync import AssetSyncManager
+from .asset_sync import AssetSyncManager, async_sync_assets_for_entry
 from .const import (ATTR_REMOTE_ORIGIN, CONF_ENTITY_FRIENDLY_NAME_PREFIX, CONF_ENTITY_PREFIX,
                     CONF_EXCLUDE_REMOTE_ENTITIES, CONF_FILTER, CONF_HTTP_ALLOWLIST, CONF_MASTER_CONTROL,
                     CONF_MAX_MSG_SIZE, CONF_SECURE, CONF_SUBSCRIBE_EVENTS, CONF_SYNC_ASSETS,
@@ -1379,7 +1379,9 @@ class RemoteConnection:
         if self.asset_sync.enabled or (reconnected and is_master):
             ran_any = True
             try:
-                await self.asset_sync.async_sync(force=reconnected and is_master)
+                await async_sync_assets_for_entry(
+                    self._hass, self._entry, self, force=reconnected and is_master
+                )
             except Exception as err:  # pylint: disable=broad-except
                 errors.append(f"assets: {self._describe(err)}")
                 _LOGGER.warning("%s: asset sync failed: %s", self.log_name, self._describe(err))

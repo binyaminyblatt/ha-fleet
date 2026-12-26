@@ -471,8 +471,9 @@ async def test_dashboard_dry_run_and_rollback_snapshot(hass, tmp_path):
 
 async def test_provision_site_chains_steps(hass):
     """provision_site chains HACS -> restart -> config flow -> sync."""
-    entry = SimpleNamespace(entry_id="prov1", title="Grandparents", options={CONF_MASTER_CONTROL: True})
+    entry = SimpleNamespace(entry_id="prov1", unique_id="prov_uuid", title="Grandparents", options={CONF_MASTER_CONTROL: True})
     remote = MagicMock()
+    remote._hass = hass
     remote.log_name = "remote test"
     remote._api = AsyncMock(side_effect=[{"type": "form", "flow_id": "f1"}, {"type": "create_entry"}])
     remote.call = AsyncMock(return_value={"success": True, "result": {}})
@@ -569,3 +570,38 @@ async def test_master_hub_policy_options_and_ws(hass):
     assert policy["export_entities"] == ["weather.*", "sensor.ims_feels_like"]
     assert policy["ws_allowlist"] == ["markdown_library/*"]
     assert policy["sync_dashboards"] == ["grandparents-kitchen"]
+
+
+async def test_async_call_local_ws_handles_async_response_handlers(hass):
+    """async_call_local_ws awaits Future resolved by @async_response handlers returning None."""
+    from custom_components.ha_fleet.fleet_hub import async_call_local_ws
+
+    def async_response_like_handler(_hass, conn, msg):
+        async def _finish():
+            conn.send_result(msg["id"], {"ok": True})
+
+        hass.async_create_task(_finish())
+        return None
+
+    hass.data["websocket_api"] = {"test/async_cmd": (async_response_like_handler, None)}
+    res = await async_call_local_ws(hass, {"type": "test/async_cmd"})
+    assert res == {"ok": True}
+
+
+async def test_master_sync_assets_routes_to_slave_via_fleet_hub(hass):
+    """async_sync_assets_for_entry on master_control=True triggers sync_assets on Slave."""
+    from custom_components.ha_fleet.asset_sync import async_sync_assets_for_entry
+    from custom_components.ha_fleet.fleet_hub import get_fleet_slaves
+
+    get_fleet_slaves(hass)["slave-uuid-1"] = {"uuid": "slave-uuid-1", "name": "Slave", "connected": True}
+    master_entry = SimpleNamespace(unique_id="slave-uuid-1", options={CONF_MASTER_CONTROL: True})
+    remote = MagicMock()
+
+    with patch(
+        "custom_components.ha_fleet.fleet_hub.async_send_slave_command",
+        new=AsyncMock(return_value={"synced": ["/local/bubby-lockdown.js"], "failed": []}),
+    ) as mock_send:
+        res = await async_sync_assets_for_entry(hass, master_entry, remote, force=True)
+
+    mock_send.assert_awaited_once_with(hass, "slave-uuid-1", "sync_assets")
+    assert res == {"synced": ["/local/bubby-lockdown.js"], "failed": []}

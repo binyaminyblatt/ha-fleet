@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from .allowlist import matches_allowlist, normalize_allowlist
 from .const import CONF_MASTER_CONTROL, CONF_SYNC_HELPERS
+from .fleet_hub import async_call_local_ws
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,26 +53,7 @@ class HelperSyncManager:
         return normalize_allowlist(self._entry.options.get(CONF_SYNC_HELPERS, []))
 
     async def _call_local_ws(self, msg: dict[str, Any]) -> Any:
-        handlers = self._hass.data.get("websocket_api") or {}
-        entry = handlers.get(msg["type"])
-        if entry is None:
-            raise RuntimeError(f"Local websocket command {msg['type']} is not registered")
-        conn = type(
-            "_LocalWsConn",
-            (),
-            {
-                "hass": self._hass,
-                "user": type("_Admin", (), {"is_admin": True, "id": "ha_fleet_sync"})(),
-                "result": None,
-                "error": None,
-                "send_result": lambda self, _id, res=None: setattr(self, "result", res),
-                "send_error": lambda self, _id, code, message: setattr(self, "error", (code, message)),
-            },
-        )()
-        await entry[0](self._hass, conn, {"id": 1, **msg})
-        if conn.error is not None:
-            raise RuntimeError(f"{conn.error[0]}: {conn.error[1]}")
-        return conn.result
+        return await async_call_local_ws(self._hass, msg)
 
     def _payload(self, domain: str, item: dict[str, Any]) -> dict[str, Any]:
         payload: dict[str, Any] = {}

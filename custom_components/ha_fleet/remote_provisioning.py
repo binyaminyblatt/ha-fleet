@@ -5,6 +5,7 @@ from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 
+from .asset_sync import async_sync_assets_for_entry
 from .const import CONF_MASTER_CONTROL
 
 
@@ -157,7 +158,7 @@ async def async_provision_site(
     if sync_all:
         dash_res = await remote.dashboard_sync.async_push()
         pipe_res = await remote.pipeline_sync.async_push()
-        asset_res = await remote.asset_sync.async_sync(force=True)
+        asset_res = await async_sync_assets_for_entry(remote._hass, entry, remote, force=True)
         extra_helpers = remote.dashboard_sync.last_referenced_helpers
         helper_res = (
             await remote.helper_sync.async_push(extra_helpers)

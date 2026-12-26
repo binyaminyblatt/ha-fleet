@@ -8,6 +8,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
+from .asset_sync import async_sync_assets_for_entry
 from .const import CONF_MASTER_CONTROL, DOMAIN, REMOTE_ID
 from .fleet_hub import async_send_slave_command, get_fleet_slaves
 from .remote_provisioning import (
@@ -114,7 +115,7 @@ def async_ensure_llm_api(hass: HomeAssistant) -> None:
             site_arg = tool_input.tool_args["site"]
             target = tool_input.tool_args.get("target", "all")
             try:
-                _, remote = _resolve_site(hass, site_arg)
+                entry, remote = _resolve_site(hass, site_arg)
             except HomeAssistantError:
                 needle = site_arg.strip().lower()
                 for uuid, info in get_fleet_slaves(hass).items():
@@ -124,7 +125,7 @@ def async_ensure_llm_api(hass: HomeAssistant) -> None:
                 raise
             out: dict[str, Any] = {}
             if target in ("all", "assets"):
-                out["assets"] = await remote.asset_sync.async_sync(force=True)
+                out["assets"] = await async_sync_assets_for_entry(hass, entry, remote, force=True)
             if target in ("all", "dashboards"):
                 out["dashboards"] = await remote.dashboard_sync.async_push()
             if target in ("all", "pipelines"):

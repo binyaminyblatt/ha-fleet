@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from .allowlist import normalize_allowlist
 from .const import CONF_MASTER_CONTROL, CONF_PIPELINE_ENGINE_MAP, CONF_SYNC_PIPELINES
+from .fleet_hub import async_call_local_ws
 from .snapshots import async_load_snapshot, async_save_snapshot
 
 _LOGGER = logging.getLogger(__name__)
@@ -77,26 +78,7 @@ class PipelineSyncManager:
 
     async def _call_local_ws(self, msg: dict[str, Any]) -> Any:
         """Invoke a local websocket_api handler directly with admin context."""
-        handlers = self._hass.data.get("websocket_api") or {}
-        entry = handlers.get(msg["type"])
-        if entry is None:
-            raise RuntimeError(f"Local websocket command {msg['type']} is not registered")
-        conn = type(
-            "_LocalWsConn",
-            (),
-            {
-                "hass": self._hass,
-                "user": type("_Admin", (), {"is_admin": True, "id": "ha_fleet_sync"})(),
-                "result": None,
-                "error": None,
-                "send_result": lambda self, _id, res=None: setattr(self, "result", res),
-                "send_error": lambda self, _id, code, message: setattr(self, "error", (code, message)),
-            },
-        )()
-        await entry[0](self._hass, conn, {"id": 1, **msg})
-        if conn.error is not None:
-            raise RuntimeError(f"{conn.error[0]}: {conn.error[1]}")
-        return conn.result
+        return await async_call_local_ws(self._hass, msg)
 
     async def async_sync(self, dry_run: bool = False) -> dict[str, Any]:
         """Pull allowlisted Assist pipelines from Master to this (Slave) instance."""

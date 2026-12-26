@@ -11,7 +11,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant
 
 from .allowlist import has_wildcard, matches_allowlist, normalize_allowlist
-from .const import CONF_SYNC_ASSETS, CONF_SYNC_JS_PATHS, DOMAIN
+from .const import CONF_MASTER_CONTROL, CONF_SYNC_ASSETS, CONF_SYNC_JS_PATHS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,21 +87,34 @@ class AssetSyncManager:
         add_extra_js_url(self._hass, clean_path)
         extra_urls.add(clean_path)
 
-    async def _ensure_lovelace_resource(self, url: str, res_type: str) -> None:
-        """Ensure a synced Lovelace resource exists in Slave's storage collection."""
+    async def _ensure_lovelace_resource(self, url: str, res_type: str) -> bool:
+        """Ensure a synced Lovelace resource exists in Slave's storage collection or via WS."""
+        clean_target = urlsplit(url).path
         lovelace_data = self._hass.data.get("lovelace")
         resources = getattr(lovelace_data, "resources", None) if lovelace_data else None
-        if resources is None or not hasattr(resources, "async_create_item"):
-            return
-        if hasattr(resources, "async_items"):
-            existing = resources.async_items()
-        else:
-            return
-        clean_target = urlsplit(url).path
-        for item in existing:
-            if urlsplit(item.get("url", "")).path == clean_target:
-                return
-        await resources.async_create_item({"res_type": res_type or "module", "url": url})
+        if resources is not None and hasattr(resources, "async_create_item") and hasattr(resources, "async_items"):
+            for item in resources.async_items():
+                if urlsplit(item.get("url", "")).path == clean_target:
+                    return True
+            await resources.async_create_item({"res_type": res_type or "module", "url": url})
+            return True
+
+        # Fallback: use lovelace/resources and lovelace/resources/create local WS commands
+        try:
+            from .fleet_hub import async_call_local_ws
+
+            existing = await async_call_local_ws(self._hass, {"type": "lovelace/resources"}) or []
+            for item in existing:
+                if urlsplit(item.get("url", "")).path == clean_target:
+                    return True
+            await async_call_local_ws(
+                self._hass,
+                {"type": "lovelace/resources/create", "res_type": res_type or "module", "url": url},
+            )
+            return True
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.debug("%s: could not register lovelace resource %s via WS: %s", self._remote.log_name, url, err)
+            return False
 
     async def async_sync(self, force: bool = False) -> dict[str, list[str]]:
         """Fetch and register Lovelace JS resources and allowlisted JS files from Master."""
@@ -164,15 +177,34 @@ class AssetSyncManager:
 
         for fetch_url, clean_path, res_type in lovelace_items:
             if await _sync_one(fetch_url, clean_path):
-                await self._ensure_lovelace_resource(clean_path, res_type)
+                if not await self._ensure_lovelace_resource(clean_path, res_type):
+                    if clean_path.lower().endswith((".js", ".mjs")):
+                        self._register_extra_js(clean_path)
 
         for fetch_url, clean_path in extra_items:
             if clean_path not in synced:
                 ok = await _sync_one(fetch_url, clean_path)
             else:
                 ok = True
-            if ok:
+            if ok and clean_path.lower().endswith((".js", ".mjs")):
                 self._register_extra_js(clean_path)
 
         _LOGGER.debug("%s: asset sync finished (synced=%s, failed=%s)", self._remote.log_name, len(synced), len(failed))
         return {"synced": synced, "failed": failed}
+
+
+async def async_sync_assets_for_entry(
+    hass: HomeAssistant,
+    entry: Any,
+    remote: Any,
+    *,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Run asset sync on Slave, or trigger Slave to pull assets when called on Master."""
+    if entry.options.get(CONF_MASTER_CONTROL, False):
+        from .fleet_hub import async_send_slave_command, get_fleet_slaves
+
+        if entry.unique_id not in get_fleet_slaves(hass):
+            return {"synced": [], "failed": [], "skipped": "slave_not_registered"}
+        return await async_send_slave_command(hass, entry.unique_id, "sync_assets")
+    return await remote.asset_sync.async_sync(force=force)
