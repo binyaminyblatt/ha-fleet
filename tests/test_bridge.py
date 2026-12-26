@@ -496,3 +496,42 @@ async def test_provision_site_chains_steps(hass):
     assert report["config_flows"][0]["type"] == "create_entry"
     assert report["sync"]["dashboards"] == {"synced": ["k"], "failed": []}
     remote.record_sync_result.assert_called_once_with("ok")
+
+
+async def test_fleet_hub_register_slave_and_reverse_command(hass):
+    """Master hub registers Slaves and dispatches reverse commands over event + WS reply."""
+    from custom_components.ha_fleet.fleet_hub import (
+        WS_REGISTER_SLAVE,
+        WS_SLAVE_REPLY,
+        async_send_slave_command,
+        get_fleet_slaves,
+        ws_register_slave,
+        ws_slave_reply,
+    )
+
+    conn = MagicMock(user=MagicMock(is_admin=True))
+    ws_register_slave(
+        hass,
+        conn,
+        {"id": 1, "type": WS_REGISTER_SLAVE, "uuid": "slave-123", "name": "Grandparents", "time_zone": "Asia/Jerusalem"},
+    )
+    await hass.async_block_till_done()
+    assert "slave-123" in get_fleet_slaves(hass)
+    conn.send_result.assert_called_once_with(1, {"registered": True, "uuid": "slave-123"})
+
+    def _reply_on_event(event):
+        ws_slave_reply(
+            hass,
+            MagicMock(user=MagicMock(is_admin=True)),
+            {
+                "id": 2,
+                "type": WS_SLAVE_REPLY,
+                "request_id": event.data["request_id"],
+                "success": True,
+                "result": {"synced": ["grandparents-kitchen"]},
+            },
+        )
+
+    hass.bus.async_listen_once("ha_fleet_command_slave-123", _reply_on_event)
+    res = await async_send_slave_command(hass, "slave-123", "sync_dashboards", timeout=2.0)
+    assert res == {"synced": ["grandparents-kitchen"]}

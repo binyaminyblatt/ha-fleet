@@ -193,16 +193,15 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            if user_input[CONF_TYPE] == CONF_REMOTE:
+            if user_input[CONF_TYPE] in (CONF_ROLE_MASTER, CONF_REMOTE):
                 await self.async_set_unique_id(REMOTE_ID)
                 self._abort_if_unique_id_configured()
+                is_master = user_input[CONF_TYPE] == CONF_ROLE_MASTER
                 return self.async_create_entry(
-                    title="Remote instance", data=user_input
+                    title="Master Hub" if is_master else "Remote instance",
+                    data=user_input,
+                    options={CONF_MASTER_CONTROL: is_master},
                 )
-
-            if user_input[CONF_TYPE] == CONF_ROLE_MASTER:
-                self._master_control = True
-                return await self.async_step_connection_details()
 
             if user_input[CONF_TYPE] in (CONF_ROLE_SLAVE, CONF_MAIN):
                 self._master_control = False
@@ -216,7 +215,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_TYPE): SelectSelector(
                         SelectSelectorConfig(
-                            options=[CONF_ROLE_MASTER, CONF_ROLE_SLAVE, CONF_REMOTE],
+                            options=[CONF_ROLE_MASTER, CONF_ROLE_SLAVE],
                             translation_key="instance_type",
                             mode=SelectSelectorMode.LIST,
                         )

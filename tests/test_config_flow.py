@@ -102,7 +102,7 @@ async def test_remote_node_serves_its_discovery_info(hass, hass_client):
     """The remote side: what the main instance reads before opening the websocket."""
     assert await async_setup_component(hass, "http", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_REMOTE})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_ROLE_MASTER})
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
     assert result["result"].unique_id == REMOTE_ID
     await hass.async_block_till_done()
@@ -116,7 +116,7 @@ async def test_remote_node_serves_its_discovery_info(hass, hass_client):
     assert info["integration_version"] == json.loads(manifest.read_text())["version"]
 
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_REMOTE})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_ROLE_MASTER})
     assert result["reason"] == "already_configured"
 
 
@@ -157,7 +157,7 @@ async def test_remote_node_entry_can_be_reloaded(hass):
     """On the far side, a failed unload means a restart nobody can do on site."""
     assert await async_setup_component(hass, "http", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_REMOTE})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_ROLE_MASTER})
     await hass.async_block_till_done()
 
     entry = result["result"]
@@ -280,20 +280,16 @@ async def test_first_screen_choices_are_translated(hass):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     (selector,) = result["data_schema"].schema.values()
     assert selector.config["translation_key"] == "instance_type"
-    assert selector.config["options"] == [CONF_ROLE_MASTER, CONF_ROLE_SLAVE, CONF_REMOTE]
+    assert selector.config["options"] == [CONF_ROLE_MASTER, CONF_ROLE_SLAVE]
 
 
-async def test_master_role_sets_master_control_option(hass, remote):
-    """Selecting Set up as Master defaults master_control=True on the created entry."""
+async def test_master_role_is_one_click_hub(hass):
+    """Selecting Set up as Master immediately creates the Master Hub entry without host/token."""
     assert await async_setup_component(hass, "http", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_ROLE_MASTER})
-    assert result["step_id"] == "connection_details"
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        {"host": "127.0.0.1", "port": remote.server.port, "secure": False, "verify_ssl": False, "access_token": TOKEN},
-    )
     assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == REMOTE_ID
     assert result["result"].options[CONF_MASTER_CONTROL] is True
 
 

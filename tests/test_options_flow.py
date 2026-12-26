@@ -183,7 +183,7 @@ async def test_add_an_event_to_relay(hass, remote, config_entry):
 async def test_a_remote_node_has_no_options(hass):
     assert await async_setup_component(hass, "http", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_REMOTE})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": "master"})
     await hass.async_block_till_done()
 
     result = await hass.config_entries.options.async_init(result["result"].entry_id)

@@ -49,6 +49,7 @@ from .const import (ATTR_REMOTE_ORIGIN, CONF_ENTITY_FRIENDLY_NAME_PREFIX, CONF_E
                     DEFAULT_MAX_MSG_SIZE, DOMAIN, LIST_TIMEOUT, SERVICE_CALL_LIMIT)
 from .dashboard_sync import DashboardSyncManager
 from .entity_filter import NOWHERE, EntityFilter, placement
+from .fleet_hub import WS_REGISTER_SLAVE, async_handle_master_command
 from .helper_sync import HelperSyncManager
 from .pipeline_sync import PipelineSyncManager
 from .proxy_forwarder import ProxyForwarder
@@ -1272,11 +1273,23 @@ class RemoteConnection:
         )
 
     async def _post_connect_sync(self) -> None:
-        """Set up allowlisted WS proxies and run startup/periodic asset & dashboard sync."""
+        """Set up allowlisted WS proxies, register with Master hub, and run sync."""
         try:
             await self.proxy_forwarder.setup_ws()
         except Exception as err:  # pylint: disable=broad-except
             _LOGGER.warning("%s: WS proxy setup failed: %s", self.log_name, self._describe(err))
+
+        if self._local_uuid and not self._entry.options.get(CONF_MASTER_CONTROL, False):
+            try:
+                await self.call(
+                    WS_REGISTER_SLAVE,
+                    uuid=self._local_uuid,
+                    name=self._hass.config.location_name,
+                    time_zone=str(self._hass.config.time_zone),
+                )
+                await self.subscribe(self._on_master_command, f"{DOMAIN}_command_{self._local_uuid}")
+            except Exception as err:  # pylint: disable=broad-except
+                _LOGGER.debug("%s: could not register with Master hub: %s", self.log_name, self._describe(err))
 
         await self._run_bridge_sync()
 
@@ -1289,6 +1302,17 @@ class RemoteConnection:
             self._sync_unsub = async_track_time_interval(
                 self._hass, _periodic, timedelta(minutes=interval_minutes)
             )
+
+    def _on_master_command(self, message: dict) -> None:
+        """Dispatch a Master -> Slave command received over the reverse event channel."""
+        if message.get("type") != "event":
+            return
+        data = (message.get("event") or {}).get("data") or {}
+        self._entry.async_create_background_task(
+            self._hass,
+            async_handle_master_command(self._hass, self, data),
+            f"{DOMAIN} master command for {self.log_name}",
+        )
 
     def record_sync_result(self, status: str, error: Optional[str] = None) -> None:
         """Record the timestamp/status of the last sync and notify LastSyncSensor."""

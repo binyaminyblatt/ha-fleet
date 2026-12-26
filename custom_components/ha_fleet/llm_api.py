@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import CONF_MASTER_CONTROL, DOMAIN, REMOTE_ID
+from .fleet_hub import async_send_slave_command, get_fleet_slaves
 from .remote_provisioning import (
     async_provision_site,
     async_remote_config_flow,
@@ -47,8 +48,12 @@ def _resolve_site(hass: HomeAssistant, site: str) -> tuple[Any, Any]:
 
 
 def async_ensure_llm_api(hass: HomeAssistant) -> None:
-    """Register the Master-only LLM API when at least one Master-controlled entry exists."""
-    if not _master_entries(hass):
+    """Register the Master-only LLM API when Master hub or Master-controlled entries exist."""
+    has_master_hub = any(
+        e.unique_id == REMOTE_ID and e.options.get(CONF_MASTER_CONTROL, False)
+        for e in hass.config_entries.async_entries(DOMAIN)
+    )
+    if not _master_entries(hass) and not has_master_hub and not get_fleet_slaves(hass):
         return
     try:
         from homeassistant.helpers import llm
@@ -66,11 +71,13 @@ def async_ensure_llm_api(hass: HomeAssistant) -> None:
 
         async def async_call(self, hass: HomeAssistant, tool_input: llm.ToolInput, llm_context: llm.LLMContext) -> dict[str, Any]:
             sites = []
+            seen_uuids: set[str] = set()
             for entry in _master_entries(hass):
                 remote = entry.runtime_data
                 prefix = entry.options.get("entity_prefix", "")
                 time_entity = hass.states.get(f"sensor.{prefix}ha_fleet_local_time")
                 info = remote.remote_info or {}
+                seen_uuids.add(entry.unique_id)
                 sites.append({
                     "entry_id": entry.entry_id,
                     "title": entry.title,
@@ -81,6 +88,18 @@ def async_ensure_llm_api(hass: HomeAssistant) -> None:
                     "local_time": time_entity.state if time_entity else None,
                     "time_zone": time_entity.attributes.get("time_zone") if time_entity else None,
                 })
+            for uuid, info in get_fleet_slaves(hass).items():
+                if uuid not in seen_uuids:
+                    sites.append({
+                        "entry_id": uuid,
+                        "title": info.get("name"),
+                        "host": None,
+                        "state": "connected" if info.get("connected") else "disconnected",
+                        "ha_version": info.get("ha_version"),
+                        "uuid": uuid,
+                        "local_time": None,
+                        "time_zone": info.get("time_zone"),
+                    })
             return {"sites": sites}
 
     class _SyncSiteTool(llm.Tool):
@@ -92,8 +111,17 @@ def async_ensure_llm_api(hass: HomeAssistant) -> None:
         })
 
         async def async_call(self, hass: HomeAssistant, tool_input: llm.ToolInput, llm_context: llm.LLMContext) -> dict[str, Any]:
-            _, remote = _resolve_site(hass, tool_input.tool_args["site"])
+            site_arg = tool_input.tool_args["site"]
             target = tool_input.tool_args.get("target", "all")
+            try:
+                _, remote = _resolve_site(hass, site_arg)
+            except HomeAssistantError:
+                needle = site_arg.strip().lower()
+                for uuid, info in get_fleet_slaves(hass).items():
+                    if uuid.lower() == needle or str(info.get("name", "")).lower() == needle:
+                        action = f"sync_{target}" if target != "all" else "sync_all"
+                        return await async_send_slave_command(hass, uuid, action)
+                raise
             out: dict[str, Any] = {}
             if target in ("all", "assets"):
                 out["assets"] = await remote.asset_sync.async_sync(force=True)

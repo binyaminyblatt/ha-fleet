@@ -41,6 +41,7 @@ from .entity_filter import is_pattern
 from .connection import (  # noqa: F401  re-exported: sensor, diagnostics, config flow, tests
     DATA_CUSTOMIZE, STATE_AUTH_INVALID, STATE_AUTH_REQUIRED, STATE_CONNECTED, STATE_CONNECTING,
     STATE_DISCONNECTED, STATE_INIT, STATE_RECONNECTING, RemoteConnection, describe_error)
+from .fleet_hub import ws_register_slave, ws_slave_reply
 from .llm_api import async_ensure_llm_api
 from .pipeline_sync import parse_engine_map
 from .proxy_forwarder import ws_list_commands
@@ -211,6 +212,8 @@ async def _async_update_config_entry_if_from_yaml(hass, entries_by_id, conf, pos
 async def setup_remote_instance(hass: HomeAssistant.core.HomeAssistant):
     hass.http.register_view(DiscoveryInfoView())
     websocket_api.async_register_command(hass, ws_list_commands)
+    websocket_api.async_register_command(hass, ws_register_slave)
+    websocket_api.async_register_command(hass, ws_slave_reply)
 
 
 async def async_setup(hass: HomeAssistant.core.HomeAssistant, config: ConfigType):
@@ -506,6 +509,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     if entry.unique_id == REMOTE_ID:
         hass.async_create_task(setup_remote_instance(hass))
         await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+        async_ensure_llm_api(hass)
         return True
     else:
         remote = RemoteConnection(hass, entry)

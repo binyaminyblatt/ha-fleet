@@ -3,8 +3,8 @@
     "flow_title": "Diaľkové ovládanie: {name}",
     "step": {
       "user": {
-        "title": "Select instance role",
-        "description": "Choose whether this instance is a Master (managing one or more Slaves) or a Slave (connecting to a Master). Both automatically allow incoming peer connections."
+        "title": "Set up Home Assistant Fleet",
+        "description": "Set up this instance as your Master hub, or point a Slave at your Master."
       },
       "connection_details": {
         "title": "Podrobnosti pripojenia",
@@ -62,7 +62,7 @@
       "invalid_auth": "Neplatné poverenia",
       "unsupported_version": "Nepodporovaná verzia. Vyžaduje sa aspoň verzia 0.111.",
       "unknown": "Vyskytla sa neznáma chyba",
-      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then add it (Add integration → Home Assistant Fleet → Allow incoming connections only (passive node)).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there and set it up (Add integration → Home Assistant Fleet → Set up as Master).",
       "wrong_instance": "Na tejto adrese odpovedá iný Home Assistant. Ak chcete preposielať inú inštanciu, pridajte ju ako novú vzdialenú inštanciu."
     },
     "abort": {
@@ -231,9 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "master": "Set up as Master (connect to a Slave)",
-        "slave": "Set up as Slave (connect to Master)",
-        "remote": "Allow incoming connections only (passive node)"
+        "master": "Set up as Master",
+        "slave": "Set up as Slave"
       }
     }
   },
