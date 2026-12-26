@@ -58,6 +58,8 @@ from .const import (
     CONF_OPTIONS,
     CONF_PIPELINE_ENGINE_MAP,
     CONF_REMOTE,
+    CONF_ROLE_MASTER,
+    CONF_ROLE_SLAVE,
     CONF_SECURE,
     CONF_SERVICE_PREFIX,
     CONF_SERVICES,
@@ -177,6 +179,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             CONF_SECURE: True,
             CONF_MAX_MSG_SIZE: DEFAULT_MAX_MSG_SIZE,
         }
+        self._master_control = False
 
     @staticmethod
     @callback
@@ -197,7 +200,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title="Remote instance", data=user_input
                 )
 
-            elif user_input[CONF_TYPE] == CONF_MAIN:
+            if user_input[CONF_TYPE] == CONF_ROLE_MASTER:
+                self._master_control = True
+                return await self.async_step_connection_details()
+
+            if user_input[CONF_TYPE] in (CONF_ROLE_SLAVE, CONF_MAIN):
+                self._master_control = False
                 return await self.async_step_connection_details()
 
             errors["base"] = "unknown"
@@ -208,7 +216,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_TYPE): SelectSelector(
                         SelectSelectorConfig(
-                            options=[CONF_REMOTE, CONF_MAIN],
+                            options=[CONF_ROLE_MASTER, CONF_ROLE_SLAVE, CONF_REMOTE],
                             translation_key="instance_type",
                             mode=SelectSelectorMode.LIST,
                         )
@@ -231,7 +239,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(info["uuid"], raise_on_progress=False)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=info["title"], data=user_input
+                    title=info["title"],
+                    data=user_input,
+                    options={CONF_MASTER_CONTROL: self._master_control},
                 )
 
         user_input = user_input or {}

@@ -13,7 +13,15 @@ from homeassistant.setup import async_setup_component
 
 import custom_components.ha_fleet as integration
 from custom_components.ha_fleet import config_flow, rest_api
-from custom_components.ha_fleet.const import CONF_MAIN, CONF_REMOTE, DOMAIN, REMOTE_ID
+from custom_components.ha_fleet.const import (
+    CONF_MAIN,
+    CONF_MASTER_CONTROL,
+    CONF_REMOTE,
+    CONF_ROLE_MASTER,
+    CONF_ROLE_SLAVE,
+    DOMAIN,
+    REMOTE_ID,
+)
 from custom_components.ha_fleet.rest_api import UnsupportedVersion
 
 from .conftest import REMOTE_UUID, TOKEN, MockConfigEntry, setup_entry, wait_for
@@ -22,7 +30,7 @@ from .conftest import REMOTE_UUID, TOKEN, MockConfigEntry, setup_entry, wait_for
 async def _connection_form(hass):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["step_id"] == "user"
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_MAIN})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_ROLE_SLAVE})
     assert result["step_id"] == "connection_details"
     return result
 
@@ -268,11 +276,25 @@ async def test_yaml_import_failure_says_which_instance_and_why(hass, remote, cap
 
 
 async def test_first_screen_choices_are_translated(hass):
-    """The two choices are keys the translations name, not English sentences."""
+    """The choices are keys the translations name, not English sentences."""
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     (selector,) = result["data_schema"].schema.values()
     assert selector.config["translation_key"] == "instance_type"
-    assert selector.config["options"] == [CONF_REMOTE, CONF_MAIN]
+    assert selector.config["options"] == [CONF_ROLE_MASTER, CONF_ROLE_SLAVE, CONF_REMOTE]
+
+
+async def test_master_role_sets_master_control_option(hass, remote):
+    """Selecting Set up as Master defaults master_control=True on the created entry."""
+    assert await async_setup_component(hass, "http", {})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": CONF_ROLE_MASTER})
+    assert result["step_id"] == "connection_details"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"host": "127.0.0.1", "port": remote.server.port, "secure": False, "verify_ssl": False, "access_token": TOKEN},
+    )
+    assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["result"].options[CONF_MASTER_CONTROL] is True
 
 
 async def test_new_token_after_the_remote_refused_the_old_one(hass, remote, config_entry, caplog):

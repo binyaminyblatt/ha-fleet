@@ -30,6 +30,8 @@ CONF_EXCLUDE_AREAS = "exclude_areas"
 
 CONF_MAIN = "main"  # translation keys of the first screen (selector.instance_type)
 CONF_REMOTE = "remote"
+CONF_ROLE_MASTER = "master"
+CONF_ROLE_SLAVE = "slave"
 
 ATTR_REMOTE_ORIGIN = "remote_origin"
 CONF_EXCLUDE_REMOTE_ENTITIES = "exclude_remote_entities"

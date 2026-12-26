@@ -54,7 +54,7 @@ def test_complete_languages_have_every_key_and_the_placeholder(language):
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_first_screen_choices_are_translated(language):
-    assert set(_load(language)["selector"]["instance_type"]["options"]) == {"remote", "main"}
+    assert set(_load(language)["selector"]["instance_type"]["options"]) == {"master", "slave", "remote"}
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

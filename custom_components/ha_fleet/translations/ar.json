@@ -3,8 +3,8 @@
     "flow_title": "بعيد: {name}",
     "step": {
       "user": {
-        "title": "Select connection mode",
-        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
+        "title": "Select instance role",
+        "description": "Choose whether this instance is a Master (managing one or more Slaves) or a Slave (connecting to a Master). Both automatically allow incoming peer connections."
       },
       "connection_details": {
         "title": "تفاصيل الاتصال",
@@ -62,7 +62,7 @@
       "invalid_auth": "بيانات اعتماد غير صالحة",
       "unsupported_version": "إصدار غير مدعوم. يلزم الإصدار 0.111 على الأقل.",
       "unknown": "حدث خطأ غير معروف",
-      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then add it (Add integration → Home Assistant Fleet → Allow incoming connections only (passive node)).",
       "wrong_instance": "تجيب نسخة Home Assistant أخرى على هذا العنوان. لنقل نسخة مختلفة، أضفها كنسخة بعيدة جديدة."
     },
     "abort": {
@@ -231,8 +231,9 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Allow incoming connections (this instance)",
-        "main": "Connect to a remote instance (Master or Slave)"
+        "master": "Set up as Master (connect to a Slave)",
+        "slave": "Set up as Slave (connect to Master)",
+        "remote": "Allow incoming connections only (passive node)"
       }
     }
   },
