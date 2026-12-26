@@ -45,6 +45,7 @@ CONF_SYNC_HELPERS = "sync_helpers"
 CONF_PIPELINE_ENGINE_MAP = "pipeline_engine_map"
 CONF_SYNC_INTERVAL = "sync_interval"
 CONF_MASTER_CONTROL = "master_control"
+CONF_MASTER_EXPORT_ENTITIES = "master_export_entities"
 
 SERVICE_SYNC_ASSETS = "sync_assets"
 SERVICE_SYNC_DASHBOARDS = "sync_dashboards"

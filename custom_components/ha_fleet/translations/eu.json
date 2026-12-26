@@ -191,6 +191,28 @@
           "sync_interval": "How often to re-sync assets, dashboards, and pipelines in the background. Set to 0 to sync only on connect and via service calls.",
           "master_control": "Enable ONLY on Master -> Slave links. Allows remote Config Flows, HACS installs, remote restart, and Master LLM/MCP site management tools."
         }
+      },
+      "master_policy": {
+        "title": "Master Outbound Policy",
+        "description": "Filter what this Master hub sends and exposes to connected Slaves.",
+        "data": {
+          "master_export_entities": "Allowed entities / patterns to send to Slaves",
+          "sync_js_paths": "Frontend JS paths / patterns to share",
+          "ws_allowlist": "Allowed WebSocket command prefixes",
+          "http_allowlist": "Allowed HTTP route prefixes",
+          "sync_dashboards": "Dashboards to push / allow (url_path)",
+          "sync_pipelines": "Assist voice pipelines to push / allow",
+          "sync_helpers": "Helpers to push / allow"
+        },
+        "data_description": {
+          "master_export_entities": "Entity IDs or shell patterns (e.g. weather.*, sensor.ims_feels_like) allowed to be sent to Slaves. Leave empty to let Slaves choose.",
+          "sync_js_paths": "Extra JS files Slaves should sync from Master (e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js).",
+          "ws_allowlist": "WebSocket command prefixes Slaves may proxy to Master (e.g. markdown_library/*, audiobookshelf_ui/*).",
+          "http_allowlist": "HTTP route prefixes Slaves may proxy to Master (e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*).",
+          "sync_dashboards": "Dashboard url_paths to sync to Slaves (e.g. grandparents-kitchen).",
+          "sync_pipelines": "Assist pipeline names to sync to Slaves (e.g. Grandparents Assistant).",
+          "sync_helpers": "Helper entity IDs or patterns to sync to Slaves."
+        }
       }
     },
     "error": {

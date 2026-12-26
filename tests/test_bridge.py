@@ -535,3 +535,37 @@ async def test_fleet_hub_register_slave_and_reverse_command(hass):
     hass.bus.async_listen_once("ha_fleet_command_slave-123", _reply_on_event)
     res = await async_send_slave_command(hass, "slave-123", "sync_dashboards", timeout=2.0)
     assert res == {"synced": ["grandparents-kitchen"]}
+
+
+async def test_master_hub_policy_options_and_ws(hass):
+    """Master Hub exposes master_policy options flow and serves it via ha_fleet/get_master_policy."""
+    from homeassistant import config_entries, data_entry_flow
+    from homeassistant.setup import async_setup_component
+    from custom_components.ha_fleet.fleet_hub import WS_GET_MASTER_POLICY, ws_get_master_policy
+
+    assert await async_setup_component(hass, "http", {})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"type": "master"})
+    assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+    entry = result["result"]
+
+    opt = await hass.config_entries.options.async_init(entry.entry_id)
+    assert opt["step_id"] == "master_policy"
+    opt = await hass.config_entries.options.async_configure(
+        opt["flow_id"],
+        {
+            "master_export_entities": ["weather.*", "sensor.ims_feels_like"],
+            "ws_allowlist": ["markdown_library/*"],
+            "sync_dashboards": ["grandparents-kitchen"],
+        },
+    )
+    assert opt["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY
+
+    conn = MagicMock(user=MagicMock(is_admin=True))
+    ws_get_master_policy(hass, conn, {"id": 5, "type": WS_GET_MASTER_POLICY})
+    await hass.async_block_till_done()
+    conn.send_result.assert_called_once()
+    policy = conn.send_result.call_args.args[1]
+    assert policy["export_entities"] == ["weather.*", "sensor.ims_feels_like"]
+    assert policy["ws_allowlist"] == ["markdown_library/*"]
+    assert policy["sync_dashboards"] == ["grandparents-kitchen"]

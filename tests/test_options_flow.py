@@ -187,8 +187,8 @@ async def test_a_remote_node_has_no_options(hass):
     await hass.async_block_till_done()
 
     result = await hass.config_entries.options.async_init(result["result"].entry_id)
-    assert result["type"] is data_entry_flow.FlowResultType.ABORT
-    assert result["reason"] == "not_supported"
+    assert result["type"] is data_entry_flow.FlowResultType.FORM
+    assert result["step_id"] == "master_policy"
 
 
 async def test_options_of_an_entry_that_is_not_loaded(hass, remote, config_entry):

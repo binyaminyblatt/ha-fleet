@@ -55,6 +55,7 @@ from .const import (
     CONF_LOAD_COMPONENTS,
     CONF_MAIN,
     CONF_MASTER_CONTROL,
+    CONF_MASTER_EXPORT_ENTITIES,
     CONF_OPTIONS,
     CONF_PIPELINE_ENGINE_MAP,
     CONF_REMOTE,
@@ -429,6 +430,8 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     ):
         """Manage basic options."""
         if self.config_entry.unique_id == REMOTE_ID:
+            if self.config_entry.options.get(CONF_MASTER_CONTROL, False):
+                return await self.async_step_master_policy()
             return self.async_abort(reason="not_supported")
         if getattr(self.config_entry, "runtime_data", None) is None:  # disabled, or its setup failed
             return self.async_abort(reason="not_loaded")
@@ -684,6 +687,63 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_MASTER_CONTROL,
                         default=opts.get(CONF_MASTER_CONTROL, False),
                     ): bool,
+                }
+            ),
+        )
+
+    async def async_step_master_policy(self, user_input=None):
+        """Manage Master Hub outbound allowlists (what Master sends/exposes to Slaves)."""
+        if user_input is not None:
+            new_opts = dict(self.config_entry.options)
+            new_opts[CONF_MASTER_CONTROL] = True
+            for key in (
+                CONF_MASTER_EXPORT_ENTITIES,
+                CONF_SYNC_JS_PATHS,
+                CONF_WS_ALLOWLIST,
+                CONF_HTTP_ALLOWLIST,
+                CONF_SYNC_DASHBOARDS,
+                CONF_SYNC_PIPELINES,
+                CONF_SYNC_HELPERS,
+            ):
+                new_opts[key] = normalize_allowlist(user_input.get(key))
+            return self.async_create_entry(title="", data=new_opts)
+
+        opts = self.config_entry.options
+        local_entities = sorted(
+            set(self.hass.states.async_entity_ids()) | set(opts.get(CONF_MASTER_EXPORT_ENTITIES, []))
+        )
+        return self.async_show_form(
+            step_id="master_policy",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_MASTER_EXPORT_ENTITIES,
+                        default=opts.get(CONF_MASTER_EXPORT_ENTITIES, []),
+                    ): _multi_select(local_entities),
+                    vol.Optional(
+                        CONF_SYNC_JS_PATHS,
+                        default=opts.get(CONF_SYNC_JS_PATHS, []),
+                    ): _multi_select(opts.get(CONF_SYNC_JS_PATHS, [])),
+                    vol.Optional(
+                        CONF_WS_ALLOWLIST,
+                        default=opts.get(CONF_WS_ALLOWLIST, []),
+                    ): _multi_select(opts.get(CONF_WS_ALLOWLIST, [])),
+                    vol.Optional(
+                        CONF_HTTP_ALLOWLIST,
+                        default=opts.get(CONF_HTTP_ALLOWLIST, []),
+                    ): _multi_select(opts.get(CONF_HTTP_ALLOWLIST, [])),
+                    vol.Optional(
+                        CONF_SYNC_DASHBOARDS,
+                        default=opts.get(CONF_SYNC_DASHBOARDS, []),
+                    ): _multi_select(opts.get(CONF_SYNC_DASHBOARDS, [])),
+                    vol.Optional(
+                        CONF_SYNC_PIPELINES,
+                        default=opts.get(CONF_SYNC_PIPELINES, []),
+                    ): _multi_select(opts.get(CONF_SYNC_PIPELINES, [])),
+                    vol.Optional(
+                        CONF_SYNC_HELPERS,
+                        default=opts.get(CONF_SYNC_HELPERS, []),
+                    ): _multi_select(opts.get(CONF_SYNC_HELPERS, [])),
                 }
             ),
         )

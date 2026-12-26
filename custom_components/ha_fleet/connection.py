@@ -42,14 +42,17 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .allowlist import matches_allowlist
 from .asset_sync import AssetSyncManager
 from .const import (ATTR_REMOTE_ORIGIN, CONF_ENTITY_FRIENDLY_NAME_PREFIX, CONF_ENTITY_PREFIX,
-                    CONF_EXCLUDE_REMOTE_ENTITIES, CONF_FILTER, CONF_MASTER_CONTROL,
-                    CONF_MAX_MSG_SIZE, CONF_SECURE, CONF_SUBSCRIBE_EVENTS, CONF_SYNC_INTERVAL,
+                    CONF_EXCLUDE_REMOTE_ENTITIES, CONF_FILTER, CONF_HTTP_ALLOWLIST, CONF_MASTER_CONTROL,
+                    CONF_MAX_MSG_SIZE, CONF_SECURE, CONF_SUBSCRIBE_EVENTS, CONF_SYNC_ASSETS,
+                    CONF_SYNC_DASHBOARDS, CONF_SYNC_HELPERS, CONF_SYNC_INTERVAL, CONF_SYNC_JS_PATHS,
+                    CONF_SYNC_PIPELINES, CONF_WS_ALLOWLIST,
                     DEFAULT_MAX_MSG_SIZE, DOMAIN, LIST_TIMEOUT, SERVICE_CALL_LIMIT)
 from .dashboard_sync import DashboardSyncManager
 from .entity_filter import NOWHERE, EntityFilter, placement
-from .fleet_hub import WS_REGISTER_SLAVE, async_handle_master_command
+from .fleet_hub import WS_GET_MASTER_POLICY, WS_REGISTER_SLAVE, async_handle_master_command
 from .helper_sync import HelperSyncManager
 from .pipeline_sync import PipelineSyncManager
 from .proxy_forwarder import ProxyForwarder
@@ -223,6 +226,7 @@ class RemoteConnection:
         self._remove_stop_listener = None
         self._sync_unsub = None
         self._exclude_remote_entities = config_entry.options.get(CONF_EXCLUDE_REMOTE_ENTITIES, True)
+        self._master_export_entities: list[str] = []
         self._local_uuid: Optional[str] = None
         self.proxy_services = ProxyServices(hass, config_entry, self)
         self.asset_sync = AssetSyncManager(hass, config_entry, self)
@@ -840,6 +844,8 @@ class RemoteConnection:
 
         if not self._entity_filter(entity_id, *self._placement.get(entity_id, NOWHERE)):
             return
+        if self._master_export_entities and not matches_allowlist(entity_id, self._master_export_entities):
+            return
 
         for f in self._filter:
             if f[CONF_ENTITY_ID] and not f[CONF_ENTITY_ID].match(entity_id):
@@ -1225,6 +1231,7 @@ class RemoteConnection:
         bug = None
         try:
             self._local_uuid = await instance_id.async_get(self._hass)
+            await self._apply_master_policy()
             try:
                 # Before the states: if it fails, the entities stay unavailable instead of coming back for a moment.
                 await self.proxy_services.load()
@@ -1271,6 +1278,46 @@ class RemoteConnection:
         self._entry.async_create_background_task(
             self._hass, self._post_connect_sync(), f"{DOMAIN} bridge sync of {self.log_name}"
         )
+
+    async def _apply_master_policy(self) -> None:
+        """Fetch Master Hub's outbound policy and apply any Master-defined allowlists."""
+        if self._entry.options.get(CONF_MASTER_CONTROL, False):
+            return
+        try:
+            reply = await self.call(WS_GET_MASTER_POLICY)
+        except Exception:  # pylint: disable=broad-except
+            return
+        if not reply.get("success", True):
+            return
+        policy = reply.get("result") or {}
+        if not isinstance(policy, dict):
+            return
+
+        export_entities = policy.get("export_entities") or []
+        self._master_export_entities = list(export_entities)
+        if export_entities and not self._entity_filter.include:
+            self._entity_filter = EntityFilter({**self._entry.options, "include_entities": export_entities})
+
+        new_opts = dict(self._entry.options)
+        changed = False
+        for opt_key in (
+            CONF_SYNC_JS_PATHS,
+            CONF_WS_ALLOWLIST,
+            CONF_HTTP_ALLOWLIST,
+            CONF_SYNC_DASHBOARDS,
+            CONF_SYNC_PIPELINES,
+            CONF_SYNC_HELPERS,
+        ):
+            master_vals = policy.get(opt_key) or []
+            if master_vals and not new_opts.get(opt_key):
+                new_opts[opt_key] = master_vals
+                changed = True
+        if policy.get("sync_js_paths") and not new_opts.get(CONF_SYNC_ASSETS):
+            new_opts[CONF_SYNC_ASSETS] = True
+            changed = True
+        if changed:
+            self._hass.config_entries.async_update_entry(self._entry, options=new_opts)
+            self.proxy_forwarder.setup_http()
 
     async def _post_connect_sync(self) -> None:
         """Set up allowlisted WS proxies, register with Master hub, and run sync."""

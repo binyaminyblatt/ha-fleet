@@ -12,12 +12,24 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import (
+    CONF_HTTP_ALLOWLIST,
+    CONF_MASTER_CONTROL,
+    CONF_MASTER_EXPORT_ENTITIES,
+    CONF_SYNC_DASHBOARDS,
+    CONF_SYNC_HELPERS,
+    CONF_SYNC_JS_PATHS,
+    CONF_SYNC_PIPELINES,
+    CONF_WS_ALLOWLIST,
+    DOMAIN,
+    REMOTE_ID,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 WS_REGISTER_SLAVE = f"{DOMAIN}/register_slave"
 WS_SLAVE_REPLY = f"{DOMAIN}/slave_reply"
+WS_GET_MASTER_POLICY = f"{DOMAIN}/get_master_policy"
 
 
 def get_fleet_slaves(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
@@ -28,6 +40,40 @@ def get_fleet_slaves(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
 def get_fleet_pending(hass: HomeAssistant) -> dict[str, asyncio.Future]:
     """Return pending Master -> Slave command futures."""
     return hass.data.setdefault(DOMAIN, {}).setdefault("fleet_pending", {})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_GET_MASTER_POLICY})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_get_master_policy(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return Master Hub's outbound policy (what Master allows/pushes to Slaves)."""
+    policy: dict[str, list[str]] = {
+        "export_entities": [],
+        "sync_js_paths": [],
+        "ws_allowlist": [],
+        "http_allowlist": [],
+        "sync_dashboards": [],
+        "sync_pipelines": [],
+        "sync_helpers": [],
+    }
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.unique_id == REMOTE_ID and entry.options.get(CONF_MASTER_CONTROL, False):
+            opts = entry.options
+            policy = {
+                "export_entities": list(opts.get(CONF_MASTER_EXPORT_ENTITIES, [])),
+                "sync_js_paths": list(opts.get(CONF_SYNC_JS_PATHS, [])),
+                "ws_allowlist": list(opts.get(CONF_WS_ALLOWLIST, [])),
+                "http_allowlist": list(opts.get(CONF_HTTP_ALLOWLIST, [])),
+                "sync_dashboards": list(opts.get(CONF_SYNC_DASHBOARDS, [])),
+                "sync_pipelines": list(opts.get(CONF_SYNC_PIPELINES, [])),
+                "sync_helpers": list(opts.get(CONF_SYNC_HELPERS, [])),
+            }
+            break
+    connection.send_result(msg["id"], policy)
 
 
 @websocket_api.websocket_command(
