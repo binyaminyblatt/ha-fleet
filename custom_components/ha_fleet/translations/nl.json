@@ -3,8 +3,8 @@
     "flow_title": "Extern: {name}",
     "step": {
       "user": {
-        "title": "Kies het installatietype",
-        "description": "Het externe knooppunt is de instantie waarvan de statussen worden opgehaald"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "Verbindingsgegevens",
@@ -62,7 +62,7 @@
       "invalid_auth": "Ongeldige inloggegevens",
       "unsupported_version": "Niet-ondersteunde versie. Minimaal versie 0.111 is vereist.",
       "unknown": "Er is een onbekende fout opgetreden",
-      "missing_endpoint": "Home Assistant Fleet is niet geladen op deze host: installeer het daar en voeg het dan toe als extern knooppunt (Integratie toevoegen → Home Assistant Fleet → Instellen als extern knooppunt).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "Op dit adres antwoordt een andere Home Assistant. Voeg een andere instantie toe als nieuwe externe instantie om die door te sturen."
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Instellen als extern knooppunt",
-        "main": "Een extern knooppunt toevoegen"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },

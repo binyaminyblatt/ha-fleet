@@ -3,8 +3,8 @@
     "flow_title": "Uzak: {name}",
     "step": {
       "user": {
-        "title": "Kurulum türünü seçin",
-        "description": "Uzak düğüm, durum bilgilerinin toplandığı Home Assistant örneğidir"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "Bağlantı bilgileri",
@@ -62,7 +62,7 @@
       "invalid_auth": "Geçersiz kimlik bilgileri",
       "unsupported_version": "Desteklenmeyen sürüm. En az 0.111 sürümü gereklidir.",
       "unknown": "Bilinmeyen bir hata oluştu",
-      "missing_endpoint": "Home Assistant Fleet bu sunucuda yüklü değil: önce oraya kurun, ardından uzak düğüm olarak ekleyin (Entegrasyon ekle → Home Assistant Fleet → Uzak düğüm olarak kur).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "Bu adreste farklı bir Home Assistant örneği yanıt veriyor. Başka bir örneği aktarmak için onu yeni bir uzak bağlantı olarak ekleyin."
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Uzak düğüm olarak kur",
-        "main": "Uzak düğüm ekle"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },

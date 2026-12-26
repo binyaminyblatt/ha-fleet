@@ -3,8 +3,8 @@
     "flow_title": "Remote: {name}",
     "step": {
       "user": {
-        "title": "Selecione o tipo de instalação",
-        "description": "O nó remoto é a instância na qual os estados são coletados de"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "Detalhes da conexão",
@@ -62,7 +62,7 @@
       "invalid_auth": "Credenciais inválidas",
       "unsupported_version": "Versão não suportada. Pelo menos a versão 0.111 é necessária.",
       "unknown": "Ocorreu um erro desconhecido",
-      "missing_endpoint": "O Home Assistant Fleet não está carregado neste host: instale-o lá e adicione-o como nó remoto (Adicionar integração → Home Assistant Fleet → Configurar como nó remoto).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "Outro Home Assistant responde neste endereço. Para retransmitir outra instância, adicione-a como uma nova instância remota."
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Configurar como nó remoto",
-        "main": "Adicionar um nó remoto"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },

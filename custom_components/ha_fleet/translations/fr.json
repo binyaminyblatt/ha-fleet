@@ -3,8 +3,8 @@
     "flow_title": "Distant : {name}",
     "step": {
       "user": {
-        "title": "Choisir le type d'installation",
-        "description": "Le nœud distant est l'instance d'où les états sont récupérés"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "Détails de la connexion",
@@ -62,7 +62,7 @@
       "invalid_auth": "Identifiants invalides",
       "unsupported_version": "Version non prise en charge. La version 0.111 minimum est requise.",
       "unknown": "Une erreur inconnue s'est produite",
-      "missing_endpoint": "Home Assistant Fleet n'est pas chargé sur cet hôte : installez-le sur l'hôte distant, puis ajoutez-le comme nœud distant (Ajouter une intégration → Home Assistant Fleet → Configurer comme nœud distant).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "Un autre Home Assistant répond à cette adresse. Pour relayer une autre instance, ajoutez-la comme nouvelle instance distante."
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Configurer comme nœud distant",
-        "main": "Ajouter un nœud distant"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },

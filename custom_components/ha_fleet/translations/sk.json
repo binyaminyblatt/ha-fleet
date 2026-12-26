@@ -3,8 +3,8 @@
     "flow_title": "Diaľkové ovládanie: {name}",
     "step": {
       "user": {
-        "title": "Vyberte typ inštalácie",
-        "description": "Vzdialený uzol je inštancia, z ktorej sa zhromažďujú stavy"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "Podrobnosti pripojenia",
@@ -62,7 +62,7 @@
       "invalid_auth": "Neplatné poverenia",
       "unsupported_version": "Nepodporovaná verzia. Vyžaduje sa aspoň verzia 0.111.",
       "unknown": "Vyskytla sa neznáma chyba",
-      "missing_endpoint": "Home Assistant Fleet nie je na tomto hostiteľovi načítaný: nainštalujte ho tam a pridajte ho ako vzdialený uzol (Pridať integráciu → Home Assistant Fleet → Nastaviť ako vzdialený uzol).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "Na tejto adrese odpovedá iný Home Assistant. Ak chcete preposielať inú inštanciu, pridajte ju ako novú vzdialenú inštanciu."
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Nastaviť ako vzdialený uzol",
-        "main": "Pridať vzdialený uzol"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },

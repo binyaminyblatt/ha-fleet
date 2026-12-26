@@ -3,8 +3,8 @@
     "flow_title": "Urrunekoa: {name}",
     "step": {
       "user": {
-        "title": "Hautatu instalazio mota",
-        "description": "Urruneko nodoa egoerak eskuratzen diren instantzia da"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "Konexioaren xehetasunak",
@@ -62,7 +62,7 @@
       "invalid_auth": "Kredentzial baliogabeak",
       "unsupported_version": "Bertsioa ez da onartzen. Gutxienez 0.111 bertsioa behar da.",
       "unknown": "Errore ezezagun bat gertatu da",
-      "missing_endpoint": "Home Assistant Fleet ez dago kargatuta ostalari honetan: instalatu bertan eta, ondoren, gehitu urruneko nodo gisa (Gehitu integrazioa → Home Assistant Fleet → Konfiguratu urruneko nodo gisa).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "Beste Home Assistant batek erantzuten du helbide honetan. Beste instantzia bat birtransmititzeko, gehitu urruneko instantzia berri gisa."
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Konfiguratu urruneko nodo gisa",
-        "main": "Gehitu urruneko nodo bat"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },

@@ -3,8 +3,8 @@
     "flow_title": "Zdalna: {name}",
     "step": {
       "user": {
-        "title": "Wybierz typ instalacji",
-        "description": "Węzeł zdalny to instancja, z której pobierane są stany"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "Szczegóły połączenia",
@@ -62,7 +62,7 @@
       "invalid_auth": "Nieprawidłowe dane uwierzytelniające",
       "unsupported_version": "Nieobsługiwana wersja. Wymagana jest co najmniej wersja 0.111.",
       "unknown": "Wystąpił nieznany błąd",
-      "missing_endpoint": "Home Assistant Fleet nie jest załadowany na tym hoście: zainstaluj go tam, a następnie dodaj jako węzeł zdalny (Dodaj integrację → Home Assistant Fleet → Skonfiguruj jako węzeł zdalny).",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "Pod tym adresem odpowiada inny Home Assistant. Aby przekazywać inną instancję, dodaj ją jako nową instancję zdalną."
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "Skonfiguruj jako węzeł zdalny",
-        "main": "Dodaj węzeł zdalny"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },

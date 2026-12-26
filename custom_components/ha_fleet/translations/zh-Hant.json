@@ -3,8 +3,8 @@
     "flow_title": "遠端：{name}",
     "step": {
       "user": {
-        "title": "選擇安裝類型",
-        "description": "遠端節點是用來收集狀態的 Home Assistant 執行個體"
+        "title": "Select connection mode",
+        "description": "Add 'Allow incoming connections' once on each Home Assistant instance so peers can discover it. Use 'Connect to a remote instance' to link to a Master or Slave."
       },
       "connection_details": {
         "title": "連線詳細資料",
@@ -62,7 +62,7 @@
       "invalid_auth": "身份驗證無效",
       "unsupported_version": "不支援的版本。版本至少需為 0.111。",
       "unknown": "發生未知錯誤",
-      "missing_endpoint": "此主機端尚未載入 Home Assistant Fleet：請先在該主機端上安裝，再將它新增為遠端節點（增加整合 → Home Assistant Fleet → 設定為遠端節點）。",
+      "missing_endpoint": "Home Assistant Fleet is not loaded on this host: install it there, then enable incoming connections (Add integration → Home Assistant Fleet → Allow incoming connections (this instance)).",
       "wrong_instance": "此位址上回應的是另一個 Home Assistant。若要轉送不同的執行個體，請將它新增為新的遠端。"
     },
     "abort": {
@@ -231,8 +231,8 @@
   "selector": {
     "instance_type": {
       "options": {
-        "remote": "設定為遠端節點",
-        "main": "新增遠端節點"
+        "remote": "Allow incoming connections (this instance)",
+        "main": "Connect to a remote instance (Master or Slave)"
       }
     }
   },
