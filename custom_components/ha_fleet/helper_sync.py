@@ -6,9 +6,10 @@ import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from .allowlist import matches_allowlist, normalize_allowlist
-from .const import CONF_MASTER_CONTROL, CONF_SYNC_HELPERS
+from .const import CONF_MASTER_CONTROL, CONF_SYNC_HELPERS, DOMAIN
 from .fleet_hub import async_call_local_ws
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,6 +104,10 @@ class HelperSyncManager:
                             {"type": f"{domain}/update", f"{domain}_id": obj_id, **payload}
                         )
                     else:
+                        reg = er.async_get(self._hass)
+                        if (existing_er := reg.async_get(entity_id)) is not None and existing_er.platform == DOMAIN:
+                            reg.async_remove(entity_id)
+                            self._hass.states.async_remove(entity_id)
                         await self._call_local_ws({"type": f"{domain}/create", **payload})
                     synced.append(entity_id)
                 except Exception as err:  # pylint: disable=broad-except

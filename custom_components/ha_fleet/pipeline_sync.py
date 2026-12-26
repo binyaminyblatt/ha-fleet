@@ -1,6 +1,7 @@
 """One-way Assist voice pipeline synchronization (Master -> Slave)."""
 from __future__ import annotations
 
+import dataclasses
 import logging
 from typing import Any
 
@@ -27,6 +28,17 @@ PIPELINE_FIELDS = (
 )
 
 _ENGINE_FIELDS = ("conversation_engine", "stt_engine", "tts_engine")
+
+
+def _pipeline_to_dict(pipeline: Any) -> dict[str, Any]:
+    """Convert a Home Assistant Pipeline dataclass or mapping into a plain dict."""
+    if isinstance(pipeline, dict):
+        return pipeline
+    if dataclasses.is_dataclass(pipeline) and not isinstance(pipeline, type):
+        return dataclasses.asdict(pipeline)
+    if hasattr(pipeline, "__dict__"):
+        return dict(vars(pipeline))
+    return {}
 
 
 def parse_engine_map(raw: Any) -> dict[str, str]:
@@ -92,11 +104,15 @@ class PipelineSyncManager:
             return {"synced": [], "failed": list(names), "snapshots": [], "dry_run": dry_run}
 
         remote_by_name = {
-            p["name"]: p for p in ((reply.get("result") or {}).get("pipelines") or []) if "name" in p
+            item["name"]: item
+            for p in ((reply.get("result") or {}).get("pipelines") or [])
+            if "name" in (item := _pipeline_to_dict(p))
         }
         local_list = await self._call_local_ws({"type": "assist_pipeline/pipeline/list"})
         local_by_name = {
-            p["name"]: p for p in ((local_list or {}).get("pipelines") or []) if "name" in p
+            item["name"]: item
+            for p in ((local_list or {}).get("pipelines") or [])
+            if "name" in (item := _pipeline_to_dict(p))
         }
 
         synced: list[str] = []
@@ -143,7 +159,11 @@ class PipelineSyncManager:
         prev = snap["data"]
         payload = {"name": prev["name"], **{k: prev[k] for k in PIPELINE_FIELDS if k in prev}}
         local_list = await self._call_local_ws({"type": "assist_pipeline/pipeline/list"})
-        local_by_name = {p["name"]: p for p in ((local_list or {}).get("pipelines") or []) if "name" in p}
+        local_by_name = {
+            item["name"]: item
+            for p in ((local_list or {}).get("pipelines") or [])
+            if "name" in (item := _pipeline_to_dict(p))
+        }
         if existing := local_by_name.get(name):
             await self._call_local_ws({"type": "assist_pipeline/pipeline/update", "pipeline_id": existing["id"], **payload})
         else:
@@ -160,13 +180,17 @@ class PipelineSyncManager:
 
         local_list = await self._call_local_ws({"type": "assist_pipeline/pipeline/list"})
         local_by_name = {
-            p["name"]: p for p in ((local_list or {}).get("pipelines") or []) if "name" in p
+            item["name"]: item
+            for p in ((local_list or {}).get("pipelines") or [])
+            if "name" in (item := _pipeline_to_dict(p))
         }
         remote_reply = await self._remote.call("assist_pipeline/pipeline/list")
         if not remote_reply.get("success", True):
             return {"synced": [], "failed": list(names), "snapshots": [], "dry_run": dry_run}
         remote_by_name = {
-            p["name"]: p for p in ((remote_reply.get("result") or {}).get("pipelines") or []) if "name" in p
+            item["name"]: item
+            for p in ((remote_reply.get("result") or {}).get("pipelines") or [])
+            if "name" in (item := _pipeline_to_dict(p))
         }
 
         synced: list[str] = []

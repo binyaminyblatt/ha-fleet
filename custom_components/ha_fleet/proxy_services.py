@@ -66,7 +66,7 @@ class ProxyServices:
         self.remote_services = message["result"]
 
         service_prefix = self.entry.options.get(CONF_SERVICE_PREFIX) or ""
-        allow_unprefixed = bool(self.entry.options.get(CONF_PROXY_UNPREFIXED, False)) or not service_prefix
+        allow_unprefixed = bool(self.entry.options.get(CONF_PROXY_UNPREFIXED, True)) or not service_prefix
 
         # Created by Home Assistant once something asks for service descriptions (#190)
         description_cache = self.hass.data.setdefault(SERVICE_DESCRIPTION_CACHE, {})

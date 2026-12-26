@@ -1011,6 +1011,21 @@ class RemoteConnection:
             self._written.discard(entity_id)
             self._hass.states.async_remove(entity_id)
 
+        # Prune orphaned ha_fleet entity registry entries for this remote link
+        registry = er.async_get(self._hass)
+        prefix = f"{self._entry.unique_id[:16]}_"
+        camera_ids = {cam.entity_id for cam in self.cameras.values() if cam.entity_id}
+        orphaned = [
+            reg_entry.entity_id
+            for reg_entry in registry.entities.values()
+            if reg_entry.platform == DOMAIN
+            and reg_entry.unique_id.startswith(prefix)
+            and reg_entry.entity_id not in self._entities
+            and reg_entry.entity_id not in camera_ids
+        ]
+        for entity_id in orphaned:
+            registry.async_remove(entity_id)
+
     def _entities_changed(self, event, first):
         """An event of subscribe_entities: {"a": added, "c": changed, "r": removed}, states in short keys.
 

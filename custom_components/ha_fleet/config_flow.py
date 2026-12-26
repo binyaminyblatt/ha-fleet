@@ -483,7 +483,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     ): _multi_select(remote.proxy_services.services),
                     vol.Optional(
                         CONF_PROXY_UNPREFIXED,
-                        default=self.config_entry.options.get(CONF_PROXY_UNPREFIXED, False),
+                        default=self.config_entry.options.get(CONF_PROXY_UNPREFIXED, True),
                     ): bool,
                     vol.Optional(
                         CONF_CAMERA_INTERVAL,

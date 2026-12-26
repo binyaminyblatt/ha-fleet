@@ -36,7 +36,7 @@ async def ws_list_commands(
 class RemoteHttpProxyView(HomeAssistantView):
     """Forwards allowlisted HTTP routes on Slave to Master's authenticated REST/HTTP endpoint."""
 
-    requires_auth = True
+    requires_auth = False
 
     def __init__(self, url: str, name: str, entry_id: str) -> None:
         """Initialize the proxy view for a specific URL pattern."""
@@ -55,9 +55,15 @@ class RemoteHttpProxyView(HomeAssistantView):
         if not matches_allowlist(request.path, allowlist):
             return web.Response(status=403, text="Forbidden by ha_fleet HTTP allowlist")
 
+        is_authed = request.get("hass_user") is not None
+        if not is_authed and request.method not in ("GET", "HEAD"):
+            return web.Response(status=401, text="Unauthorized")
+
         target_url = remote._full_picture_url(request.path_qs)
         session = async_get_clientsession(hass, remote._verify_ssl)
-        headers: dict[str, str] = {"Authorization": f"Bearer {remote._access_token}"}
+        headers: dict[str, str] = {}
+        if is_authed:
+            headers["Authorization"] = f"Bearer {remote._access_token}"
         if content_type := request.headers.get("Content-Type"):
             headers["Content-Type"] = content_type
 
@@ -66,6 +72,8 @@ class RemoteHttpProxyView(HomeAssistantView):
         try:
             async with asyncio.timeout(30):
                 async with session.request(request.method, target_url, headers=headers, data=body) as resp:
+                    if not is_authed and resp.status in (401, 403):
+                        return web.Response(status=401, text="Unauthorized")
                     payload = bytearray()
                     async for chunk in resp.content.iter_chunked(65536):
                         payload += chunk

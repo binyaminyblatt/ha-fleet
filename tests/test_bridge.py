@@ -694,3 +694,98 @@ async def test_proxy_service_unprefixed_and_return_response(hass, remote, config
         service_data={"date": "2026-12-26"},
         return_response=True,
     )
+
+
+async def test_http_proxy_unauthenticated_media_routes(hass):
+    """Unauthenticated GET/HEAD succeeds only if Master allows it; POST without user returns 401."""
+    entry = SimpleNamespace(
+        entry_id="entry_media",
+        options={CONF_HTTP_ALLOWLIST: ["/api/markdown_library/*"]},
+    )
+    remote = MagicMock()
+    remote.log_name = "remote test"
+    remote._verify_ssl = False
+    remote._access_token = "master-secret"
+    remote._max_msg_size = 1024 * 1024
+    remote._full_picture_url = lambda p: f"http://master{p}"
+    entry.runtime_data = remote
+
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_get_entry = MagicMock(return_value=entry)
+    view = RemoteHttpProxyView("/api/markdown_library/{path:.*}", "api:ha_fleet:proxy:0", "entry_media")
+
+    # Unauthenticated POST -> 401
+    post_req = make_mocked_request("POST", "/api/markdown_library/media/photo.jpg", app={"hass": hass})
+    assert (await view.post(post_req)).status == 401
+
+    # Unauthenticated GET when Master returns 200 -> 200 (no Bearer token sent)
+    mock_resp_ok = MagicMock(status=200, content_type="image/jpeg")
+    mock_resp_ok.content.iter_chunked = MagicMock(return_value=aiter([b"imgdata"]))
+    cm_ok = MagicMock(__aenter__=AsyncMock(return_value=mock_resp_ok), __aexit__=AsyncMock(return_value=None))
+    mock_session = MagicMock(request=MagicMock(return_value=cm_ok))
+    with patch("custom_components.ha_fleet.proxy_forwarder.async_get_clientsession", return_value=mock_session):
+        get_req = make_mocked_request("GET", "/api/markdown_library/media/photo.jpg", app={"hass": hass})
+        resp = await view.get(get_req)
+    assert resp.status == 200
+    assert resp.body == b"imgdata"
+    assert "Authorization" not in mock_session.request.call_args.kwargs["headers"]
+
+    # Unauthenticated GET when Master returns 401 -> 401
+    mock_resp_401 = MagicMock(status=401)
+    cm_401 = MagicMock(__aenter__=AsyncMock(return_value=mock_resp_401), __aexit__=AsyncMock(return_value=None))
+    mock_session_401 = MagicMock(request=MagicMock(return_value=cm_401))
+    with patch("custom_components.ha_fleet.proxy_forwarder.async_get_clientsession", return_value=mock_session_401):
+        resp_401 = await view.get(get_req)
+    assert resp_401.status == 401
+
+
+async def aiter(items):
+    for item in items:
+        yield item
+
+
+async def test_dashboard_strips_unknown_visible_user_uuids(hass):
+    """_sanitize_dashboard_config strips Master user UUIDs not present on Slave."""
+    entry = SimpleNamespace(entry_id="dash_vis", options={CONF_SYNC_DASHBOARDS: ["k"]})
+    mgr = DashboardSyncManager(hass, entry, MagicMock())
+    cleaned = await mgr._sanitize_dashboard_config(
+        {"views": [{"title": "Zmanim", "visible": [{"user": "unknown-master-uuid"}]}]}
+    )
+    assert "visible" not in cleaned["views"][0]
+
+
+async def test_pipeline_sync_handles_dataclass_objects(hass):
+    """PipelineSyncManager handles Pipeline dataclass objects returned by local WS."""
+    from dataclasses import dataclass
+
+    @dataclass
+    class FakePipeline:
+        id: str
+        name: str
+        language: str = "en"
+
+    calls: list[dict] = []
+
+    def fake_local_list(_hass, conn, msg):
+        conn.send_result(msg["id"], {"pipelines": [FakePipeline(id="p1", name="Grandparents Assistant")]})
+
+    def fake_local_update(_hass, conn, msg):
+        calls.append(msg)
+        conn.send_result(msg["id"], msg)
+
+    hass.data["websocket_api"] = {
+        "assist_pipeline/pipeline/list": (fake_local_list, None),
+        "assist_pipeline/pipeline/update": (fake_local_update, None),
+    }
+    entry = SimpleNamespace(entry_id="pipe_dc", options={CONF_SYNC_PIPELINES: ["Grandparents Assistant"]})
+
+    async def fake_remote(_cmd, **_kwargs):
+        return {
+            "success": True,
+            "result": {"pipelines": [{"id": "r1", "name": "Grandparents Assistant", "language": "en"}]},
+        }
+
+    mgr = PipelineSyncManager(hass, entry, SimpleNamespace(log_name="remote test", call=fake_remote))
+    res = await mgr.async_sync()
+    assert res["synced"] == ["Grandparents Assistant"]
+    assert calls[0]["pipeline_id"] == "p1"

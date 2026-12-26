@@ -1,6 +1,7 @@
 """One-way Lovelace dashboard synchronization from Master to Slave."""
 from __future__ import annotations
 
+import copy
 import logging
 from typing import Any
 
@@ -33,6 +34,33 @@ class DashboardSyncManager:
     async def _call_local_ws(self, msg: dict[str, Any]) -> Any:
         """Invoke a local websocket_api handler directly with admin context."""
         return await async_call_local_ws(self._hass, msg)
+
+    async def _sanitize_dashboard_config(self, config: dict[str, Any]) -> dict[str, Any]:
+        """Strip unknown Master user UUIDs from view['visible'] so Slave users can see views."""
+        views = config.get("views")
+        if not isinstance(views, list):
+            return config
+        try:
+            local_user_ids = {u.id for u in await self._hass.auth.async_get_users()}
+        except Exception:  # pylint: disable=broad-except
+            local_user_ids = set()
+
+        cleaned = copy.deepcopy(config)
+        for view in cleaned.get("views", []):
+            if not isinstance(view, dict) or "visible" not in view:
+                continue
+            vis = view.get("visible")
+            if isinstance(vis, list):
+                kept = [
+                    item for item in vis
+                    if (isinstance(item, dict) and item.get("user") in local_user_ids)
+                    or (isinstance(item, str) and item in local_user_ids)
+                ]
+                if kept:
+                    view["visible"] = kept
+                else:
+                    view.pop("visible", None)
+        return cleaned
 
     async def async_sync(self, dry_run: bool = False) -> dict[str, Any]:
         """Sync all allowlisted dashboards one-way from Master to Slave."""
@@ -108,7 +136,7 @@ class DashboardSyncManager:
                             )
                     except Exception:  # pylint: disable=broad-except
                         pass
-                await dashboard.async_save(config)
+                await dashboard.async_save(await self._sanitize_dashboard_config(config))
                 synced.append(url_path)
             except Exception as err:  # pylint: disable=broad-except
                 _LOGGER.warning("%s: failed to sync dashboard %s: %s", self._remote.log_name, url_path, err)

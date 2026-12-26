@@ -50,7 +50,7 @@ async def test_call_on_local_entities_stays_local(hass, remote, config_entry):
 
 async def test_proxy_service_runs_on_the_remote(hass, remote, config_entry):
     remote.services = {"script": {"restart_pump": {"name": "Restart pump", "fields": {}}}}
-    await _connected(hass, remote, config_entry, services=["script.restart_pump"])
+    await _connected(hass, remote, config_entry, services=["script.restart_pump"], proxy_unprefixed=False)
     await wait_for(lambda: hass.services.has_service("script", "garage_restart_pump"))
 
     await hass.services.async_call("script", "garage_restart_pump", {"delay": 5}, blocking=True)
@@ -68,7 +68,7 @@ async def test_proxy_service_runs_on_the_remote(hass, remote, config_entry):
 @pytest.mark.parametrize("typed", ["restart_pump", " script.restart_pump", ".restart_pump", "script.", "Script.Restart"])
 async def test_a_service_typed_wrong_is_skipped(hass, remote, config_entry, caplog, typed):
     remote.services = {"script": {"open_gate": {}}}
-    await _connected(hass, remote, config_entry, services=[typed, "script.open_gate"], load_components=["sensor.template"])
+    await _connected(hass, remote, config_entry, services=[typed, "script.open_gate"], load_components=["sensor.template"], proxy_unprefixed=False)
     await wait_for(lambda: hass.services.has_service("script", "garage_open_gate"))
 
     # Named by its code, not by its title: users paste their logs in public issues.
@@ -110,7 +110,7 @@ async def test_call_during_an_outage_is_logged_once_and_never_sent_later(hass, r
 
 async def test_proxy_service_during_an_outage_fails_at_once(hass, remote, config_entry):
     remote.services = {"script": {"restart_pump": {"name": "Restart pump", "fields": {}}}}
-    await _connected(hass, remote, config_entry, services=["script.restart_pump"])
+    await _connected(hass, remote, config_entry, services=["script.restart_pump"], proxy_unprefixed=False)
     await wait_for(lambda: hass.services.has_service("script", "garage_restart_pump"))
     remote.available = False
     await remote.drop()
