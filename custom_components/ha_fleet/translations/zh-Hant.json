@@ -76,22 +76,24 @@
   "options": {
     "step": {
       "init": {
-        "title": "基本選項（步驟 1/4）",
+        "title": "Basic Options (step 1/4)",
         "data": {
-          "entity_prefix": "實體前綴（選填）",
-          "entity_friendly_name_prefix": "實體名稱前綴（選填）",
-          "load_components": "載入元件（若尚未載入）",
-          "service_prefix": "服務前綴",
-          "services": "遠端服務",
-          "camera_interval": "攝影機影像間隔秒數"
+          "entity_prefix": "Entity prefix (optional)",
+          "entity_friendly_name_prefix": "Entity name prefix (optional)",
+          "load_components": "Load component (if not loaded)",
+          "service_prefix": "Service prefix",
+          "services": "Remote Services",
+          "proxy_unprefixed": "Omit service prefix when not colliding locally",
+          "camera_interval": "Seconds between camera images"
         },
         "data_description": {
-          "entity_prefix": "加在由此遠端轉送的實體 ID 前面，例如 garage_。",
-          "entity_friendly_name_prefix": "加在被轉送實體的名稱前面。",
-          "load_components": "要在此執行個體上載入的整合，讓被轉送的實體可以使用其操作。",
-          "service_prefix": "加在此處可用的遠端操作前面。",
-          "services": "要在此執行個體上開放使用的遠端操作。",
-          "camera_interval": "向遠端要求攝影機影像的最短間隔秒數，在此之前會重複顯示最後一張影像。可在計量付費的連線（4G）上節省流量。留空：即時檢視時每秒最多一張影像。"
+          "entity_prefix": "Added in front of the entity IDs relayed from this remote, such as garage_.",
+          "entity_friendly_name_prefix": "Added in front of the names of the relayed entities.",
+          "load_components": "Integrations to load on this instance so that their actions exist for the relayed entities.",
+          "service_prefix": "Added in front of the actions of the remote made available here.",
+          "services": "Actions of the remote to make available on this instance.",
+          "proxy_unprefixed": "Register proxied services under their exact domain.service name if no local service with that name exists.",
+          "camera_interval": "Fewest seconds between two images of a camera asked of the remote; until then, the last image is shown again. Saves data on a metered link (4G). Empty: at most one image per second in a live view."
         }
       },
       "domain_entity_filters": {
@@ -197,6 +199,7 @@
         "description": "Filter what this Master hub sends and exposes to connected Slaves.",
         "data": {
           "master_export_entities": "Allowed entities / patterns to send to Slaves",
+          "services": "Allowed services to proxy to Slaves",
           "sync_js_paths": "Frontend JS paths / patterns to share",
           "ws_allowlist": "Allowed WebSocket command prefixes",
           "http_allowlist": "Allowed HTTP route prefixes",
@@ -206,6 +209,7 @@
         },
         "data_description": {
           "master_export_entities": "Entity IDs or shell patterns (e.g. weather.*, sensor.ims_feels_like) allowed to be sent to Slaves. Leave empty to let Slaves choose.",
+          "services": "Services on Master (e.g. zmanim_forecast.get_zmanim) that Slaves are allowed to proxy.",
           "sync_js_paths": "Extra JS files Slaves should sync from Master (e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js).",
           "ws_allowlist": "WebSocket command prefixes Slaves may proxy to Master (e.g. markdown_library/*, audiobookshelf_ui/*).",
           "http_allowlist": "HTTP route prefixes Slaves may proxy to Master (e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*).",

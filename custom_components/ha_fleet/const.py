@@ -9,6 +9,7 @@ CONF_REMOTE_INFO = "remote_info"
 CONF_LOAD_COMPONENTS = "load_components"
 CONF_SERVICE_PREFIX = "service_prefix"
 CONF_SERVICES = "services"
+CONF_PROXY_UNPREFIXED = "proxy_unprefixed"
 
 CONF_FILTER = "filter"
 CONF_SECURE = "secure"

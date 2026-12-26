@@ -17,6 +17,7 @@ from .const import (
     CONF_HTTP_ALLOWLIST,
     CONF_MASTER_CONTROL,
     CONF_MASTER_EXPORT_ENTITIES,
+    CONF_SERVICES,
     CONF_SYNC_DASHBOARDS,
     CONF_SYNC_HELPERS,
     CONF_SYNC_JS_PATHS,
@@ -84,6 +85,7 @@ async def ws_get_master_policy(
     """Return Master Hub's outbound policy (what Master allows/pushes to Slaves)."""
     policy: dict[str, list[str]] = {
         "export_entities": [],
+        "services": [],
         "sync_js_paths": [],
         "ws_allowlist": [],
         "http_allowlist": [],
@@ -96,6 +98,7 @@ async def ws_get_master_policy(
             opts = entry.options
             policy = {
                 "export_entities": list(opts.get(CONF_MASTER_EXPORT_ENTITIES, [])),
+                "services": list(opts.get(CONF_SERVICES, [])),
                 "sync_js_paths": list(opts.get(CONF_SYNC_JS_PATHS, [])),
                 "ws_allowlist": list(opts.get(CONF_WS_ALLOWLIST, [])),
                 "http_allowlist": list(opts.get(CONF_HTTP_ALLOWLIST, [])),

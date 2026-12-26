@@ -648,3 +648,49 @@ async def test_repairs_skip_ha_fleet_domain_and_purge_looped_issues(hass, remote
     assert reg.async_get_issue(DOMAIN, looped_id) is None
     assert reg.async_get_issue(DOMAIN, f"{config_entry.entry_id}_{DOMAIN}_nested_loop") is None
     assert reg.async_get_issue(DOMAIN, f"{config_entry.entry_id}_zwave_js_dead_node") is not None
+
+
+async def test_proxy_service_unprefixed_and_return_response(hass, remote, config_entry):
+    """ProxyServices supports SupportsResponse/return_response and unprefixed services when not colliding locally."""
+    remote.services = {
+        "zmanim_forecast": {
+            "get_zmanim": {
+                "name": "Get zmanim",
+                "response": {"optional": True},
+            }
+        }
+    }
+    config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        config_entry,
+        options={
+            **config_entry.options,
+            "service_prefix": "master_",
+            "proxy_unprefixed": True,
+            "services": ["zmanim_forecast.get_zmanim"],
+        },
+    )
+    await setup_entry(hass, config_entry)
+    await wait_for(lambda: connection_state(hass) == "connected")
+    await wait_for(lambda: hass.services.has_service("zmanim_forecast", "get_zmanim"))
+
+    conn = config_entry.runtime_data
+    conn.call = AsyncMock(
+        return_value={"success": True, "result": {"response": {"shkia": "17:45"}}}
+    )
+    resp = await hass.services.async_call(
+        "zmanim_forecast",
+        "get_zmanim",
+        {"date": "2026-12-26"},
+        blocking=True,
+        return_response=True,
+    )
+    assert resp == {"shkia": "17:45"}
+    conn.call.assert_awaited_once_with(
+        "call_service",
+        timeout=10,
+        domain="zmanim_forecast",
+        service="get_zmanim",
+        service_data={"date": "2026-12-26"},
+        return_response=True,
+    )

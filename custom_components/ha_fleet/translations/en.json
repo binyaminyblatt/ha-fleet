@@ -83,6 +83,7 @@
           "load_components": "Load component (if not loaded)",
           "service_prefix": "Service prefix",
           "services": "Remote Services",
+          "proxy_unprefixed": "Omit service prefix when not colliding locally",
           "camera_interval": "Seconds between camera images"
         },
         "data_description": {
@@ -91,6 +92,7 @@
           "load_components": "Integrations to load on this instance so that their actions exist for the relayed entities.",
           "service_prefix": "Added in front of the actions of the remote made available here.",
           "services": "Actions of the remote to make available on this instance.",
+          "proxy_unprefixed": "Register proxied services under their exact domain.service name if no local service with that name exists.",
           "camera_interval": "Fewest seconds between two images of a camera asked of the remote; until then, the last image is shown again. Saves data on a metered link (4G). Empty: at most one image per second in a live view."
         }
       },
@@ -197,6 +199,7 @@
         "description": "Filter what this Master hub sends and exposes to connected Slaves.",
         "data": {
           "master_export_entities": "Allowed entities / patterns to send to Slaves",
+          "services": "Allowed services to proxy to Slaves",
           "sync_js_paths": "Frontend JS paths / patterns to share",
           "ws_allowlist": "Allowed WebSocket command prefixes",
           "http_allowlist": "Allowed HTTP route prefixes",
@@ -206,6 +209,7 @@
         },
         "data_description": {
           "master_export_entities": "Entity IDs or shell patterns (e.g. weather.*, sensor.ims_feels_like) allowed to be sent to Slaves. Leave empty to let Slaves choose.",
+          "services": "Services on Master (e.g. zmanim_forecast.get_zmanim) that Slaves are allowed to proxy.",
           "sync_js_paths": "Extra JS files Slaves should sync from Master (e.g. /local/bubby-lockdown.js, /markdown_library/markdown-library-card.js).",
           "ws_allowlist": "WebSocket command prefixes Slaves may proxy to Master (e.g. markdown_library/*, audiobookshelf_ui/*).",
           "http_allowlist": "HTTP route prefixes Slaves may proxy to Master (e.g. /api/markdown_library/*, /api/audiobookshelf_ui/*).",

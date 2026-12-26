@@ -46,7 +46,8 @@ from .allowlist import matches_allowlist
 from .asset_sync import AssetSyncManager, async_sync_assets_for_entry
 from .const import (ATTR_REMOTE_ORIGIN, CONF_ENTITY_FRIENDLY_NAME_PREFIX, CONF_ENTITY_PREFIX,
                     CONF_EXCLUDE_REMOTE_ENTITIES, CONF_FILTER, CONF_HTTP_ALLOWLIST, CONF_MASTER_CONTROL,
-                    CONF_MAX_MSG_SIZE, CONF_SECURE, CONF_SUBSCRIBE_EVENTS, CONF_SYNC_ASSETS,
+                    CONF_MAX_MSG_SIZE, CONF_PROXY_UNPREFIXED, CONF_SECURE, CONF_SERVICES,
+                    CONF_SUBSCRIBE_EVENTS, CONF_SYNC_ASSETS,
                     CONF_SYNC_DASHBOARDS, CONF_SYNC_HELPERS, CONF_SYNC_INTERVAL, CONF_SYNC_JS_PATHS,
                     CONF_SYNC_PIPELINES, CONF_WS_ALLOWLIST,
                     DEFAULT_MAX_MSG_SIZE, DOMAIN, LIST_TIMEOUT, SERVICE_CALL_LIMIT)
@@ -1310,6 +1311,7 @@ class RemoteConnection:
         new_opts = dict(self._entry.options)
         changed = False
         for opt_key in (
+            CONF_SERVICES,
             CONF_SYNC_JS_PATHS,
             CONF_WS_ALLOWLIST,
             CONF_HTTP_ALLOWLIST,
@@ -1321,6 +1323,9 @@ class RemoteConnection:
             if master_vals and not new_opts.get(opt_key):
                 new_opts[opt_key] = master_vals
                 changed = True
+        if policy.get("services") and CONF_PROXY_UNPREFIXED not in new_opts:
+            new_opts[CONF_PROXY_UNPREFIXED] = True
+            changed = True
         if policy.get("sync_js_paths") and not new_opts.get(CONF_SYNC_ASSETS):
             new_opts[CONF_SYNC_ASSETS] = True
             changed = True

@@ -58,6 +58,7 @@ from .const import (
     CONF_MASTER_EXPORT_ENTITIES,
     CONF_OPTIONS,
     CONF_PIPELINE_ENGINE_MAP,
+    CONF_PROXY_UNPREFIXED,
     CONF_REMOTE,
     CONF_ROLE_MASTER,
     CONF_ROLE_SLAVE,
@@ -481,6 +482,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         default=self._default(CONF_SERVICES),
                     ): _multi_select(remote.proxy_services.services),
                     vol.Optional(
+                        CONF_PROXY_UNPREFIXED,
+                        default=self.config_entry.options.get(CONF_PROXY_UNPREFIXED, False),
+                    ): bool,
+                    vol.Optional(
                         CONF_CAMERA_INTERVAL,
                         description={"suggested_value": self.config_entry.options.get(CONF_CAMERA_INTERVAL)},
                     ): NumberSelector(
@@ -698,6 +703,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             new_opts[CONF_MASTER_CONTROL] = True
             for key in (
                 CONF_MASTER_EXPORT_ENTITIES,
+                CONF_SERVICES,
                 CONF_SYNC_JS_PATHS,
                 CONF_WS_ALLOWLIST,
                 CONF_HTTP_ALLOWLIST,
@@ -712,6 +718,14 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         local_entities = sorted(
             set(self.hass.states.async_entity_ids()) | set(opts.get(CONF_MASTER_EXPORT_ENTITIES, []))
         )
+        local_services = sorted(
+            {
+                f"{dom}.{svc}"
+                for dom, svcs in self.hass.services.async_services().items()
+                for svc in svcs
+            }
+            | set(opts.get(CONF_SERVICES, []))
+        )
         return self.async_show_form(
             step_id="master_policy",
             data_schema=vol.Schema(
@@ -720,6 +734,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_MASTER_EXPORT_ENTITIES,
                         default=opts.get(CONF_MASTER_EXPORT_ENTITIES, []),
                     ): _multi_select(local_entities),
+                    vol.Optional(
+                        CONF_SERVICES,
+                        default=opts.get(CONF_SERVICES, []),
+                    ): _multi_select(local_services),
                     vol.Optional(
                         CONF_SYNC_JS_PATHS,
                         default=opts.get(CONF_SYNC_JS_PATHS, []),
