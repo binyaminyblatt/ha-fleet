@@ -605,3 +605,46 @@ async def test_master_sync_assets_routes_to_slave_via_fleet_hub(hass):
 
     mock_send.assert_awaited_once_with(hass, "slave-uuid-1", "sync_assets")
     assert res == {"synced": ["/local/bubby-lockdown.js"], "failed": []}
+
+
+async def test_repairs_skip_ha_fleet_domain_and_purge_looped_issues(hass, remote, config_entry):
+    """_read_repairs ignores ha_fleet repairs and purges persisted looped issues for this entry."""
+    from homeassistant.helpers import issue_registry as ir
+
+    config_entry.add_to_hass(hass)
+    await setup_entry(hass, config_entry)
+    await wait_for(lambda: connection_state(hass) == "connected")
+
+    conn = config_entry.runtime_data
+    looped_id = f"{config_entry.entry_id}_{DOMAIN}_other_entry_ha_fleet_loop"
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        looped_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="remote_issue",
+        translation_placeholders={"remote": "Garage", "title": "Loop", "description": "Loop", "url": "http://x"},
+    )
+    assert ir.async_get(hass).async_get_issue(DOMAIN, looped_id) is not None
+
+    conn.call = AsyncMock(
+        side_effect=[
+            {
+                "success": True,
+                "result": {
+                    "issues": [
+                        {"domain": DOMAIN, "issue_id": "nested_loop", "severity": "warning", "translation_key": "remote_issue"},
+                        {"domain": "zwave_js", "issue_id": "dead_node", "severity": "warning", "translation_key": "dead"},
+                    ]
+                },
+            },
+            {"success": True, "result": {"resources": {}}},
+        ]
+    )
+    await conn._read_repairs()
+
+    reg = ir.async_get(hass)
+    assert reg.async_get_issue(DOMAIN, looped_id) is None
+    assert reg.async_get_issue(DOMAIN, f"{config_entry.entry_id}_{DOMAIN}_nested_loop") is None
+    assert reg.async_get_issue(DOMAIN, f"{config_entry.entry_id}_zwave_js_dead_node") is not None

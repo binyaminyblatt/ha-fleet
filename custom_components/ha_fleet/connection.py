@@ -1171,7 +1171,10 @@ class RemoteConnection:
         message = await self.call("repairs/list_issues")
         if not message.get("success"):
             return
-        issues = [issue for issue in message["result"]["issues"] if not issue.get("ignored")]
+        issues = [
+            issue for issue in message["result"]["issues"]
+            if not issue.get("ignored") and issue.get("domain") != DOMAIN
+        ]
         texts = {}
         if issues:  # the remote's own texts: its integrations may not be installed here
             reply = await self.call(
@@ -1220,7 +1223,13 @@ class RemoteConnection:
                     "url": self._full_picture_url("/config/repairs"),  # the remote's address, as this instance reaches it
                 },
             )
-        for issue_id in self._repairs - shown:
+        prefix = f"{self._entry.entry_id}_"
+        existing = {
+            issue_id
+            for domain, issue_id in ir.async_get(self._hass).issues
+            if domain == DOMAIN and issue_id.startswith(prefix)
+        }
+        for issue_id in (self._repairs | existing) - shown:
             ir.async_delete_issue(self._hass, DOMAIN, issue_id)
         self._repairs = shown
 
