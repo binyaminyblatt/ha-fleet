@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from .allowlist import normalize_allowlist
 from .const import CONF_MASTER_CONTROL, CONF_SYNC_DASHBOARDS
-from .fleet_hub import async_call_local_ws
+from .fleet_hub import WS_GET_USER_MAP, async_call_local_ws
 from .helper_sync import extract_helper_refs
 from .snapshots import async_load_snapshot, async_save_snapshot
 
@@ -36,30 +36,83 @@ class DashboardSyncManager:
         return await async_call_local_ws(self._hass, msg)
 
     async def _sanitize_dashboard_config(self, config: dict[str, Any]) -> dict[str, Any]:
-        """Strip unknown Master user UUIDs from view['visible'] so Slave users can see views."""
+        """Map Master user UUIDs in view['visible'] to Slave user IDs by name/username."""
         views = config.get("views")
         if not isinstance(views, list):
             return config
+
+        has_visible = any(isinstance(v, dict) and isinstance(v.get("visible"), list) for v in views)
+        if not has_visible:
+            return config
+
+        master_users: dict[str, dict[str, Any]] = {}
         try:
-            local_user_ids = {u.id for u in await self._hass.auth.async_get_users()}
+            reply = await self._remote.call(WS_GET_USER_MAP)
+            if reply.get("success", True) and isinstance(reply.get("result"), dict):
+                master_users = reply["result"]
         except Exception:  # pylint: disable=broad-except
-            local_user_ids = set()
+            pass
+
+        local_user_ids: set[str] = set()
+        slave_by_key: dict[str, str] = {}
+        slave_admin_ids: list[str] = []
+        try:
+            for user in await self._hass.auth.async_get_users():
+                if user.system_generated:
+                    continue
+                local_user_ids.add(user.id)
+                if user.name:
+                    slave_by_key.setdefault(user.name.casefold(), user.id)
+                for cred in getattr(user, "credentials", ()) or ():
+                    if getattr(cred, "auth_provider_type", None) == "homeassistant":
+                        uname = (cred.data or {}).get("username")
+                        if uname:
+                            slave_by_key.setdefault(uname.casefold(), user.id)
+                if user.is_owner or user.is_admin:
+                    slave_admin_ids.append(user.id)
+        except Exception:  # pylint: disable=broad-except
+            pass
+
+        master_has_non_admin = any(
+            not (u.get("is_admin") or u.get("is_owner")) for u in master_users.values()
+        )
 
         cleaned = copy.deepcopy(config)
         for view in cleaned.get("views", []):
-            if not isinstance(view, dict) or "visible" not in view:
+            if not isinstance(view, dict) or not isinstance(view.get("visible"), list):
                 continue
-            vis = view.get("visible")
-            if isinstance(vis, list):
-                kept = [
-                    item for item in vis
-                    if (isinstance(item, dict) and item.get("user") in local_user_ids)
-                    or (isinstance(item, str) and item in local_user_ids)
-                ]
-                if kept:
-                    view["visible"] = kept
-                else:
-                    view.pop("visible", None)
+            vis = view["visible"]
+            remapped: list[Any] = []
+            seen_ids: set[str] = set()
+            all_master_uids_admin = bool(vis) and bool(master_users)
+
+            for item in vis:
+                uid = item.get("user") if isinstance(item, dict) else item
+                if not isinstance(uid, str):
+                    continue
+                m_info = master_users.get(uid)
+                if m_info is not None and not (m_info.get("is_admin") or m_info.get("is_owner")):
+                    all_master_uids_admin = False
+
+                target_uid: str | None = None
+                if uid in local_user_ids:
+                    target_uid = uid
+                elif m_info is not None:
+                    for key in (m_info.get("username") or "", m_info.get("name") or ""):
+                        if key and (matched := slave_by_key.get(key.casefold())):
+                            target_uid = matched
+                            break
+
+                if target_uid and target_uid not in seen_ids:
+                    seen_ids.add(target_uid)
+                    remapped.append({"user": target_uid} if isinstance(item, dict) else target_uid)
+
+            if remapped:
+                view["visible"] = remapped
+            elif all_master_uids_admin and master_has_non_admin and slave_admin_ids:
+                view["visible"] = [{"user": aid} for aid in slave_admin_ids]
+            else:
+                view.pop("visible", None)
         return cleaned
 
     async def async_sync(self, dry_run: bool = False) -> dict[str, Any]:

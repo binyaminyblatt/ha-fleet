@@ -745,13 +745,49 @@ async def aiter(items):
 
 
 async def test_dashboard_strips_unknown_visible_user_uuids(hass):
-    """_sanitize_dashboard_config strips Master user UUIDs not present on Slave."""
-    entry = SimpleNamespace(entry_id="dash_vis", options={CONF_SYNC_DASHBOARDS: ["k"]})
-    mgr = DashboardSyncManager(hass, entry, MagicMock())
-    cleaned = await mgr._sanitize_dashboard_config(
-        {"views": [{"title": "Zmanim", "visible": [{"user": "unknown-master-uuid"}]}]}
+    """_sanitize_dashboard_config maps Master user UUIDs by name/username and falls back for admin-only views."""
+    slave_admin = SimpleNamespace(
+        id="slave-admin-id",
+        name="Test Admin",
+        system_generated=False,
+        is_admin=True,
+        is_owner=True,
+        credentials=[],
     )
-    assert "visible" not in cleaned["views"][0]
+    slave_bubby = SimpleNamespace(
+        id="slave-bubby-id",
+        name="Bubby & Zady",
+        system_generated=False,
+        is_admin=False,
+        is_owner=False,
+        credentials=[],
+    )
+    hass.auth = MagicMock()
+    hass.auth.async_get_users = AsyncMock(return_value=[slave_admin, slave_bubby])
+
+    async def fake_remote_call(cmd, **_kwargs):
+        if cmd == "ha_fleet/get_user_map":
+            return {
+                "success": True,
+                "result": {
+                    "master-admin-uuid": {"name": "Binyamin", "username": "binyamin", "is_admin": True, "is_owner": True},
+                    "master-bubby-uuid": {"name": "Bubby & Zady", "username": "bubby", "is_admin": False, "is_owner": False},
+                },
+            }
+        return {"success": False}
+
+    entry = SimpleNamespace(entry_id="dash_vis", options={CONF_SYNC_DASHBOARDS: ["k"]})
+    mgr = DashboardSyncManager(hass, entry, SimpleNamespace(call=fake_remote_call))
+    cleaned = await mgr._sanitize_dashboard_config(
+        {
+            "views": [
+                {"title": "Kitchen", "visible": [{"user": "master-bubby-uuid"}]},
+                {"title": "Admin", "visible": [{"user": "master-admin-uuid"}]},
+            ]
+        }
+    )
+    assert cleaned["views"][0]["visible"] == [{"user": "slave-bubby-id"}]
+    assert cleaned["views"][1]["visible"] == [{"user": "slave-admin-id"}]
 
 
 async def test_pipeline_sync_handles_dataclass_objects(hass):

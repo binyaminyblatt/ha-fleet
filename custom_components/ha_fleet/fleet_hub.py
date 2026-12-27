@@ -32,6 +32,7 @@ _LOGGER = logging.getLogger(__name__)
 WS_REGISTER_SLAVE = f"{DOMAIN}/register_slave"
 WS_SLAVE_REPLY = f"{DOMAIN}/slave_reply"
 WS_GET_MASTER_POLICY = f"{DOMAIN}/get_master_policy"
+WS_GET_USER_MAP = f"{DOMAIN}/get_user_map"
 
 
 def get_fleet_slaves(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
@@ -108,6 +109,35 @@ async def ws_get_master_policy(
             }
             break
     connection.send_result(msg["id"], policy)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_GET_USER_MAP})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_get_user_map(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return non-system HA users on Master keyed by user_id for view['visible'] mapping."""
+    users = await hass.auth.async_get_users()
+    result: dict[str, dict[str, Any]] = {}
+    for user in users:
+        if user.system_generated:
+            continue
+        username = None
+        for cred in getattr(user, "credentials", ()) or ():
+            if getattr(cred, "auth_provider_type", None) == "homeassistant":
+                username = (cred.data or {}).get("username")
+                if username:
+                    break
+        result[user.id] = {
+            "name": user.name or "",
+            "username": username or "",
+            "is_admin": bool(user.is_admin),
+            "is_owner": bool(user.is_owner),
+        }
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(

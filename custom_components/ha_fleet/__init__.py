@@ -42,7 +42,7 @@ from .entity_filter import is_pattern
 from .connection import (  # noqa: F401  re-exported: sensor, diagnostics, config flow, tests
     DATA_CUSTOMIZE, STATE_AUTH_INVALID, STATE_AUTH_REQUIRED, STATE_CONNECTED, STATE_CONNECTING,
     STATE_DISCONNECTED, STATE_INIT, STATE_RECONNECTING, RemoteConnection, describe_error)
-from .fleet_hub import ws_get_master_policy, ws_register_slave, ws_slave_reply
+from .fleet_hub import ws_get_master_policy, ws_get_user_map, ws_register_slave, ws_slave_reply
 from .llm_api import async_ensure_llm_api
 from .pipeline_sync import parse_engine_map
 from .proxy_forwarder import ws_list_commands
@@ -216,6 +216,7 @@ async def setup_remote_instance(hass: HomeAssistant.core.HomeAssistant):
     websocket_api.async_register_command(hass, ws_register_slave)
     websocket_api.async_register_command(hass, ws_slave_reply)
     websocket_api.async_register_command(hass, ws_get_master_policy)
+    websocket_api.async_register_command(hass, ws_get_user_map)
 
 
 async def async_setup(hass: HomeAssistant.core.HomeAssistant, config: ConfigType):
