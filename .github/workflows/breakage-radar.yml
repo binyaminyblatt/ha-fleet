@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Scan for scheduled Home Assistant removals
-        uses: Booyaka101/hass-breakage-radar@v1.30.0
+        uses: Booyaka101/hass-breakage-radar@v1.31.0
         with:
           path: custom_components
           rules: index
